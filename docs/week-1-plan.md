@@ -143,7 +143,7 @@ func _initialize() -> void:
 - `func contains(point: Vector3) -> bool` (the edge counts as inside)
 - `func exists(mode: Mode, anchor: Vector3) -> bool`
 
-- [ ] **Step 1:** Write the failing tests. The second one proves the puzzle in Task 5 has only one way to complete the bridge.
+- [x] **Step 1:** Write the failing tests. The second one proves the puzzle in Task 5 has only one way to complete the bridge.
 
 ```gdscript
 extends RefCounted
@@ -171,10 +171,10 @@ func test_bridge_needs_the_pillar(t) -> void:
 	t.eq(f.contains(Vector3(1, 0, 6.8)), true, "pillar also lights the gate")
 ```
 
-- [ ] **Step 2:** Run the tests. Expect `FAIL test_light_field.gd: does not compile`, because `LightField` isn't declared.
-- [ ] **Step 3:** Implement `LightField`.
-- [ ] **Step 4:** Run the tests. Expect 0 failures.
-- [ ] **Step 5:** Commit: `light field rules`.
+- [x] **Step 2:** Run the tests. Expect `FAIL test_light_field.gd: does not compile`, because `LightField` isn't declared.
+- [x] **Step 3:** Implement `LightField`.
+- [x] **Step 4:** Run the tests. Expect 0 failures.
+- [x] **Step 5:** Commit: `light field rules`.
 
 ---
 
