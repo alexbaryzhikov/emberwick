@@ -13,12 +13,13 @@
 ## Global Constraints
 
 - Godot 4.8 stable. GDScript only. 1 unit = 1 m. Y is up.
-- Light radius 4 m. Throw distance 2–8 m. Flight 0.5 s. Recall 0.35 s.
+- Light radius 4 m. Throw distance 2–8 m. Flight 0.5 s. Recall 0.35 s. Resting spots snap within 1 m.
 - Waking takes 3 s in the light. The hero has 3 hearts.
 - Controls: move, throw/recall, interact. No jump.
 - No art, sound or story this week. Grey boxes, plus one warm and one cool colour.
 - Record every AI tool and third-party asset in `docs/ai-and-assets.md` as you go.
-- Commit after every task. The history is your proof of when work began.
+- One new commit per task, never amended. This project is an exception to the usual single-commit rule, because the history is your proof of when work began.
+- `docs/references/` stays out of git.
 
 ## Review Focus
 
@@ -27,6 +28,8 @@
 3. Throwing at a wall or over a drop: the lantern stops at the wall, or returns to hand (Task 3).
 4. Pressing throw repeatedly during flight: the extra presses do nothing (Task 3).
 5. Losing the last heart while the lantern is out: the room restarts with the lantern in hand (Task 6).
+6. Landing anywhere on the pillar: the whole bridge and the gate are lit (Tasks 3 and 5).
+7. Standing beside the lantern in a fight: a lunge can still reach you (Task 6).
 
 ## Files
 
@@ -36,60 +39,98 @@
 | `src/lantern.gd` | Carried, flying, landed, returning |
 | `src/player.gd` | Movement, aiming, hearts, last safe spot |
 | `src/remembered.gd` | Turns an object on or off with the light |
-| `src/remembered.gdshader` | Draws the dissolving edge |
+| `src/remembered.gdshader` | Forms or dissolves a whole object |
+| `src/light_edge.gdshader` | Draws the lit area and its rim on the ground and walls |
 | `src/grey_walker.gd` | Chase, lunge, wake |
-| `src/room.gd` | Owns the `LightField`, restarts the room |
+| `src/room.gd` | Owns the `LightField`, shares it, restarts the room |
 | `rooms/harbour_puzzle.tscn`, `rooms/first_fight.tscn` | The two test rooms |
 | `tests/run.gd`, `tests/test_*.gd` | Tests |
+| `.github/workflows/windows.yml` | Starts every pushed build on Windows |
 
 Run all tests with (`godot` means Godot's command-line program):
 
 ```bash
-godot --headless --path . --import && godot --headless --path . -s tests/run.gd
+godot --headless --path . --import && godot --headless --fixed-fps 60 --path . -s tests/run.gd
 ```
 
-Passing looks like `N tests, 0 failures` and exit code 0. The `--import` step is needed whenever a script with a new `class_name` was added.
+Passing looks like `N tests, 0 failures` and exit code 0. The `--import` step is needed whenever a script with a new `class_name` was added. `--fixed-fps 60` runs game time faster than real time, so a 3-second wait takes a fraction of a second.
 
 ---
 
 ### Task 1: Project that runs, tests and exports
 
-**Files:** Create `project.godot`, `.gitignore`, `export_presets.cfg`, `tests/run.gd`, `tests/test_smoke.gd`, `rooms/harbour_puzzle.tscn` (floor, light, camera)
+**Files:** Create `project.godot`, `.gitignore`, `export_presets.cfg`, `tests/run.gd`, `tests/test_smoke.gd`, `rooms/harbour_puzzle.tscn` (floor, light, camera), `.github/workflows/windows.yml`
 
-**Produces:** the test runner. Each `tests/test_*.gd` extends `RefCounted`. Every method starting with `test_` receives the runner `t`, which offers `t.eq(actual, expected, label)`, `t.root` and `t.physics_frame`.
+**Produces:** the test runner. Each `tests/test_*.gd` extends `RefCounted`. Every method starting with `test_` receives the runner `t`, which offers `t.eq(actual, expected, label)`, `t.root` and `t.physics_frame`. A test fails if it crashes, checks nothing or runs longer than 20 s of game time. A file that doesn't compile counts as a failure.
 
-- [ ] **Step 1:** In the `emberwick` folder, run `git init` (skip if done) and commit `docs/` on its own first.
-- [ ] **Step 2:** Create the project, named `Emberwick`: Forward+, 1920×1080, main scene `rooms/harbour_puzzle.tscn`. Ignore `.godot/` and `build/`. Add input actions `move_left`, `move_right`, `move_up`, `move_down`, `throw` and `interact`, using the bindings in the design's Controls table.
+- [x] **Step 1:** In the `emberwick` folder, run `git init` and commit `docs/` on its own first.
+- [ ] **Step 2:** Create the project, named `Emberwick`: Forward+, 1920×1080, main scene `rooms/harbour_puzzle.tscn`. Ignore `.godot/`, `build/` and `.DS_Store`. Commit the `.uid` files Godot creates. Add input actions `move_left`, `move_right`, `move_up`, `move_down`, `throw` and `interact`, using the bindings in the design's Controls table.
 - [ ] **Step 3:** Write the test runner:
 
 ```gdscript
 extends SceneTree
+
+class ErrorCounter extends Logger:
+	var count := 0
+	func _log_error(_function, _file, _line, _code, _rationale, _editor_notify, error_type, _backtraces) -> void:
+		if error_type != ERROR_TYPE_WARNING:
+			count += 1
+
+const FRAME_LIMIT := 1200
 var failures := 0
+var checks := 0
+var finished := false
+var errors := ErrorCounter.new()
 
 func eq(actual, expected, label := "") -> void:
+	checks += 1
 	if actual != expected:
 		failures += 1
 		printerr("FAIL %s: got %s, expected %s" % [label, actual, expected])
 
+func _run(suite: Object, method: String) -> void:
+	finished = false
+	await suite.call(method, self)
+	finished = true
+
 func _initialize() -> void:
+	OS.add_logger(errors)
 	var count := 0
 	for file in DirAccess.get_files_at("res://tests"):
 		if not (file.begins_with("test_") and file.ends_with(".gd")):
 			continue
-		var suite = load("res://tests/" + file).new()
+		var script: GDScript = load("res://tests/" + file)
+		if script == null or not script.can_instantiate():
+			failures += 1
+			printerr("FAIL %s: does not compile" % file)
+			continue
+		var suite = script.new()
 		for m in suite.get_method_list():
-			if m.name.begins_with("test_"):
-				count += 1
-				await suite.call(m.name, self)
+			if not m.name.begins_with("test_"):
+				continue
+			count += 1
+			var errors_before := errors.count
+			var checks_before := checks
+			var frames := 0
+			_run(suite, m.name)
+			while not finished and errors.count == errors_before and frames < FRAME_LIMIT:
+				await physics_frame
+				frames += 1
+			if errors.count > errors_before or not finished or checks == checks_before:
+				failures += 1
+				printerr("FAIL %s: crashed, timed out or checked nothing" % m.name)
 	print("%d tests, %d failures" % [count, failures])
 	quit(1 if failures or count == 0 else 0)
 ```
 
-- [ ] **Step 4:** Add a smoke test asserting `t.eq(1, 2, "smoke")`. Run it and expect `1 failures` and exit code 1. Change it to `t.eq(1, 1, "smoke")` and expect `1 tests, 0 failures`.
-- [ ] **Step 5:** Install the export templates, add a preset named `Windows`, then run `mkdir -p build && godot --headless --path . --export-release "Windows" build/emberwick.exe`. Expect an `.exe` and a `.pck` in `build/`.
-- [ ] **Step 6:** Zip both files and start the game on a real Windows PC. Expect the grey floor.
+- [ ] **Step 4:** Add a smoke test asserting `t.eq(1, 2, "smoke")`. Run it and expect `1 failures` and exit code 1. Then make it call a method on `null`, then use an undeclared name, and expect a failure and exit code 1 both times. Finally change it to `t.eq(1, 1, "smoke")` and expect `1 tests, 0 failures`.
+- [ ] **Step 5:** The export templates are installed. Add a preset named `Windows` (x86_64) that leaves out `tests/*`, then run `mkdir -p build && godot --headless --path . --export-release "Windows" build/emberwick.exe`. Expect an `.exe` and a `.pck` in `build/`.
+- [ ] **Step 6:** Add a GitHub workflow that exports the game on every push and starts it on a Windows machine with `--headless --quit-after 120 --log-file run.log`. It fails on a non-zero exit code or an `ERROR` line in the log. This catches crashes and missing files, not visual or speed problems.
 - [ ] **Step 7:** Ask in #submission-support, without posting any file: "Does a Godot Windows export (.exe plus .pck) pass the ZIP scan?"
-- [ ] **Step 8:** Commit: `project, test runner and Windows export`.
+- [ ] **Step 8:** In `docs/ai-and-assets.md`, add Godot and Claude's use for code.
+- [ ] **Step 9:** Commit: `project, test runner and Windows export`.
+
+**By January 7, without holding up other tasks:** run a build on a borrowed or rented Windows PC with a graphics card, once Task 4's shaders exist. Check that it starts, looks the same as on the Mac, and note the frame rate.
 
 ---
 
@@ -131,7 +172,7 @@ func test_bridge_needs_the_pillar(t) -> void:
 	t.eq(f.contains(Vector3(1, 0, 6.8)), true, "pillar also lights the gate")
 ```
 
-- [ ] **Step 2:** Run the tests. Expect an error that `LightField` isn't declared.
+- [ ] **Step 2:** Run the tests. Expect `FAIL test_light_field.gd: does not compile`, because `LightField` isn't declared.
 - [ ] **Step 3:** Implement `LightField`.
 - [ ] **Step 4:** Run the tests. Expect 0 failures.
 - [ ] **Step 5:** Commit: `light field rules`.
@@ -145,8 +186,9 @@ func test_bridge_needs_the_pillar(t) -> void:
 **Consumes:** `LightField`
 
 **Produces:**
-- `class_name Room extends Node3D`: `var light: LightField`, `func restart() -> void`
-- `class_name Lantern extends Node3D`: `enum State { CARRIED, FLYING, LANDED, RETURNING }`, `var state: State`, `var light: LightField`, `var holder: Node3D`, `func throw_to(target: Vector3) -> bool`, `func recall() -> bool`, `signal landed`, `signal returned`, and `static func throw_distance(held_seconds: float) -> float`
+- `class_name Room extends Node3D`: `var light: LightField`, `func restart() -> void`. It creates the light and, when ready, assigns it to every descendant that has a `light` property. Restarting puts everything back in place without reloading the scene.
+- `class_name Lantern extends Node3D`: `enum State { CARRIED, FLYING, LANDED, RETURNING }`, `var state: State`, `var light: LightField`, `var holder: Node3D`, `func throw_to(target: Vector3) -> bool`, `func recall() -> bool`, `signal landed`, `signal returned`, and `static func throw_distance(held_seconds: float) -> float`. Once landed, `light.position` is the point on the ground under the lantern.
+- Resting spots: `Marker3D` nodes in the group `lantern_rest`
 - `class_name Player extends CharacterBody3D`: `var lantern: Lantern`, `var hearts: int = 3`, `var last_safe: Vector3`
 
 - [ ] **Step 1:** Write the failing tests in `tests/test_lantern.gd`. Build a floor and a wall from `StaticBody3D` boxes, and step time with `await t.physics_frame`:
@@ -155,11 +197,13 @@ func test_bridge_needs_the_pillar(t) -> void:
   - `test_throw_ignored_in_flight`: a second `throw_to` during flight returns `false`, and the target doesn't change.
   - `test_wall_stops_lantern`: with a wall 3 m away and a target 6 m away, it lands on the hero's side of the wall.
   - `test_drop_returns_lantern`: with no floor at the target, the state ends as `CARRIED`.
+  - `test_snaps_to_rest`: a target 0.9 m from a resting spot lands exactly on it, even if the target itself is over a drop. A target 1.1 m away doesn't snap.
+  - `test_room_shares_light`: a `Lantern` inside a `Room` has the room's `light`.
 - [ ] **Step 2:** Run the tests. Expect failures because `Lantern` doesn't exist.
-- [ ] **Step 3:** Implement `Lantern`. Use a ray from the hand to the target to find walls, and a ray straight down (up to 3 m) from the landing point to find the floor.
+- [ ] **Step 3:** Implement `Lantern`. Use a ray from the hand to the target to find walls, then snap to a resting spot within 1 m, then use a ray straight down (up to 3 m) from the landing point to find the floor.
 - [ ] **Step 4:** Run the tests. Expect 0 failures.
-- [ ] **Step 5:** Implement `Player`: speed 5 m/s, turning to face the direction of movement. Hold `throw` to show a landing marker and release to throw. Press `throw` while landed to recall.
-- [ ] **Step 6:** Set the camera to a fixed angle: 45° around, 40° down, 30° field of view, following the hero smoothly.
+- [ ] **Step 5:** Implement `Player`: speed 5 m/s, turning to face the direction of movement. Hold `throw` to stand still and show a landing marker, which snaps to resting spots too. While it's held, the movement controls turn the hero at 180° per second. Release to throw. Press `throw` while landed to recall.
+- [ ] **Step 6:** Set the camera to a fixed angle: 45° around, 40° down, 30° field of view, 20 m away, following the hero smoothly.
 - [ ] **Step 7:** Play for 10 minutes and change only speed, flight time and arc height until throwing feels good on its own. Write changed values into Global Constraints and update the tests to match.
 - [ ] **Step 8:** Commit: `hero and lantern`.
 
@@ -167,20 +211,24 @@ func test_bridge_needs_the_pillar(t) -> void:
 
 ### Task 4: Things that appear and disappear
 
-**Files:** Create `src/remembered.gd`, `src/remembered.gdshader`. Modify `project.godot`, `src/player.gd`, `src/lantern.gd`. Test: `tests/test_remembered.gd`
+**Files:** Create `src/remembered.gd`, `src/remembered.gdshader`, `src/light_edge.gdshader`. Modify `project.godot`, `src/player.gd`, `src/lantern.gd`. Test: `tests/test_remembered.gd`
 
 **Consumes:** `LightField.exists(mode, anchor)`, `Player.last_safe`
 
-**Produces:** `class_name Remembered extends StaticBody3D`: `@export var mode: LightField.Mode`, `var light: LightField`, `var solid: bool` (read-only). The anchor is the node's own position. Also shader globals `light_pos` (vec3) and `light_radius` (float).
+**Produces:** `class_name Remembered extends StaticBody3D`: `@export var mode: LightField.Mode`, `var light: LightField`, `var solid: bool` and `var reach: float` (both read-only). The anchor is the node's own position. `reach` is how far from the lantern the object has formed (past) or dissolved (present). Also shader globals `light_pos` (vec3) and `light_radius` (float).
 
 - [ ] **Step 1:** Write the failing tests:
   - `test_past_object_solid_only_in_light`: `solid` is false with radius 0, and true once the light covers it.
   - `test_waits_for_hero_to_leave`: with the hero overlapping when the light arrives, `solid` stays false. It turns true after the hero moves 3 m away.
   - `test_fall_returns_to_safe_spot`: a hero standing on a past-only box when the light goes out ends up at `last_safe` with `hearts == 3`.
+  - `test_whole_object_forms`: with a 2 × 2 m gate whose anchor is lit but whose far corner is beyond 4 m, `reach` covers that corner within 0.3 s. It returns to 0 after the light goes.
 - [ ] **Step 2:** Run the tests. Expect failures because `Remembered` doesn't exist.
 - [ ] **Step 3:** Implement `Remembered`, checking the light every physics frame. In `Player`, update `last_safe` only while standing on ground that isn't `Remembered`, and return there when more than 4 m below it.
 - [ ] **Step 4:** Run the tests. Expect 0 failures.
-- [ ] **Step 5:** Write the shader. Discard each pixel outside (past) or inside (present) the light, roughen the edge with noise, and add a 0.15 m glowing rim. `Lantern` sets both globals whenever the light changes, and grows the radius from 0 to 4 m over 0.25 s for display only. Game logic switches immediately.
+- [ ] **Step 5:** Write both shaders, each with a noisy edge and a 0.15 m glowing rim.
+  - `remembered`: discard each pixel farther from `light_pos` than `reach` (past) or nearer (present). `reach` is set per object. It follows `solid`, and sweeps between 0 and the object's farthest corner over 0.25 s, so a solid object is never partly hidden.
+  - `light_edge`: for ground and walls, warm inside `light_radius` and cool outside.
+  - `Lantern` sets both globals whenever the light changes. The radius grows and shrinks over 0.25 s for display only, and `light_pos` keeps its last value during recall. Game logic switches immediately.
 - [ ] **Step 6:** Play it: throw the lantern beside one past box and one present box. Expect one to form while the other dissolves, without flicker.
 - [ ] **Step 7:** Commit: `remembered objects and light edge`.
 
@@ -196,12 +244,12 @@ Three beats, with no text on screen. Coordinates are metres from the near edge o
 
 | Beat | Layout | What the player learns |
 |---|---|---|
-| 1. Rubble | Present-only rubble fills a corridor at z = -8 | Light removes things. Throw, walk through, recall. |
-| 2. Bridge | 6 m gap. Landable 1 m pillar at (0, 0, 3). Past-only segments at x = 1, z = 0.75, 2.25, 3.75 and 5.25. | From either bank, part of the bridge is missing. The pillar completes it. |
+| 1. Rubble | Present-only rubble, 2.5 m tall, fills a corridor at z = -8 | Light removes things. Throw, walk through, recall. |
+| 2. Bridge | 6 m gap, more than 5 m deep. Pillar at (0, 0, 3), 1 m wide, its top level with both banks and a resting spot at its centre. Past-only segments at x = 1, z = 0.75, 2.25, 3.75 and 5.25. | From either bank, part of the bridge is missing. The pillar completes it. |
 | 3. Gate | Past-only gate at (1, 0, 6.8), the only way out | The light that helped is now in the way. Take it back. |
 
-- [ ] **Step 1:** Write the failing test `test_layout_matches_rules`: load the scene and assert that nodes `Bridge1` to `Bridge4`, `Gate` and `Pillar` sit at the positions above, and that bridge and gate use `PAST_ONLY`.
-- [ ] **Step 2:** Run it. Expect a failure because the nodes are missing.
+- [ ] **Step 1:** Write the failing test `test_layout_matches_rules`: load the scene and assert that nodes `Bridge1` to `Bridge4`, `Gate` and `Pillar` sit at the positions above, and that bridge and gate use `PAST_ONLY`. Also write `test_pillar_lights_everything`: a lantern thrown at a corner of the pillar makes all four segments and the gate solid.
+- [ ] **Step 2:** Run them. Expect failures because the nodes are missing.
 - [ ] **Step 3:** Build the room. Add an exit that shows a plain "done" and the time taken.
 - [ ] **Step 4:** Run the tests. Expect 0 failures.
 - [ ] **Step 5:** Play it start to finish, then try to break it: recall on the bridge, throw at every wall, run into the gate. Fix any way to get stuck or skip a beat.
@@ -217,15 +265,22 @@ Three beats, with no text on screen. Coordinates are metres from the near edge o
 
 **Produces:** `class_name GreyWalker extends CharacterBody3D`: `enum State { CHASE, WINDUP, LUNGE, RECOVER, CALMED, AWAKE }`, `var state: State`, `var light: LightField`, `var target: Player`, `signal woke`. Also `Player.hurt() -> void`, which removes one heart and then ignores hits for 1 s.
 
-Starting values: chase 2.5 m/s, windup 0.6 s with a clear lean back, lunge 3 m, recovery 1.0 s.
+Starting values: chase 2.5 m/s, windup 0.6 s with a clear lean back, started within 4.5 m of the hero, lunge 5 m in 0.4 s, recovery 1.0 s.
+
+How Walkers treat the light:
+- They never walk in. They circle its edge towards the point nearest the hero, and can wind up from there.
+- Light landing on one calms it at once, unless it's mid-lunge. Calmed Walkers stand still.
+- A lunge keeps the direction it started with, and still hurts inside the light. If it ends in the light, the Walker is calmed.
 
 - [ ] **Step 1:** Write the failing tests:
   - `test_wakes_after_three_seconds`: 2.9 s in the light gives `CALMED`, and 3.1 s gives `AWAKE`.
   - `test_leaving_light_resets`: 2 s lit, then dark, gives `CHASE`. It needs a full 3 s again.
   - `test_awake_is_permanent`: `AWAKE` remains after the light goes.
   - `test_calmed_never_hurts`: a hero touching a lit Walker keeps 3 hearts.
+  - `test_waits_at_edge`: with the hero beside a landed lantern, a Walker starting 8 m away never comes closer than 4 m to the lantern, except in `LUNGE`.
+  - `test_lunge_reaches_into_light`: a hero standing still beside the lantern loses one heart to a lunge from the edge, and the Walker ends up `CALMED`.
   - `test_hurt_grace_period`: two `hurt()` calls in the same frame leave 2 hearts.
-  - `test_restart_resets_lantern`: with the lantern landed, losing the third heart restarts the room with `hearts == 3`, the lantern `CARRIED` and the light radius 0.
+  - `test_restart_resets_lantern`: with the lantern landed, losing the third heart restarts the room with `hearts == 3`, the lantern `CARRIED`, the light radius 0, and every Walker back at its start in `CHASE`, including awake ones.
 - [ ] **Step 2:** Run the tests. Expect failures because `GreyWalker` doesn't exist.
 - [ ] **Step 3:** Implement `GreyWalker`, `Player.hurt()` and the restart. A ring around the Walker fills as it wakes.
 - [ ] **Step 4:** Run the tests. Expect 0 failures.
@@ -239,7 +294,7 @@ Starting values: chase 2.5 m/s, windup 0.6 s with a clear lean back, lunge 3 m, 
 
 **Files:** Create `docs/playtest-week-1.md`
 
-- [ ] **Step 1:** Export a build. Give it to at least three people who aren't in the jam Discord.
+- [ ] **Step 1:** Ask at least three people who aren't in the jam Discord to play on your Mac. If someone can't finish the puzzle, start the fight for them with `godot --path . res://rooms/first_fight.tscn`.
 - [ ] **Step 2:** Watch each one play without helping. Say only: "Move with WASD, Space throws."
 - [ ] **Step 3:** For each person, note the time per room, where they got stuck, when they smiled, and their answer to "What would you do with the lantern next?"
 - [ ] **Step 4:** Decide:

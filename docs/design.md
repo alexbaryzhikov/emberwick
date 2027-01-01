@@ -28,7 +28,7 @@ The feeling to protect is Little Big Adventure's: approachable, a charismatic he
 | Throw (hold to aim farther) / recall | Space | A |
 | Talk, pick up, use | E | X |
 
-The lantern flies in the direction the hero faces. Holding the button shows where it will land.
+The lantern flies in the direction the hero faces. Holding the button shows where it will land. While it's held, the hero stands still and the movement controls turn him smoothly, so aiming isn't limited to eight directions.
 
 ## The lantern
 
@@ -36,6 +36,7 @@ The lantern flies in the direction the hero faces. Holding the button shows wher
 2. **Landed, it remembers.** Within 4 m, the world is as it used to be.
 3. **Recall always works**, from anywhere, so you can't get stuck.
 4. It can't pass through solid objects. If it lands over a drop, it returns to your hand.
+5. **It settles into resting spots.** Landing within 1 m of a marked spot, such as the top of a pillar, snaps it to the centre. Puzzles that need exact placement use these.
 
 Everything in the world is one of three kinds:
 
@@ -49,6 +50,7 @@ Everything in the world is one of three kinds:
 
 Fairness rules:
 - An object switches as a whole when its anchor point is in the light. Long things, such as bridges, are built from short segments with one anchor each.
+- Objects form or dissolve completely, sweeping out from the lantern. Anything solid is fully visible, even the parts beyond the light's edge.
 - Nothing becomes solid while the hero is standing in it. It waits until they step out.
 - Falling costs no heart. You return to the last safe spot.
 
@@ -56,7 +58,9 @@ Fairness rules:
 
 Grey islanders are people the fog has turned to stone. You wake them; you don't kill them.
 
-- In the light they're harmless and confused. After **3 seconds** in the light, they wake for good.
+- In the light they stand still, harmless and confused. After **3 seconds** in the light, they wake for good.
+- They won't walk into the light. They circle its edge to get near you, so you have to land it on them.
+- A lunge that has already started still hurts, even inside the light. Standing beside the lantern isn't safe.
 - While the lantern is out you have nothing to defend yourself with. With two Greys, you wake one while dodging the other.
 - The hero has **3 hearts**. Losing all of them restarts the current room at once.
 - Two enemy types: the **Walker** (slow, lunges) and the **Thrower** (keeps its distance, throws stones).
@@ -188,4 +192,4 @@ Source: https://joinaigamejam.com/#/rules, read January 1, 2027. Check again bef
 | Fights aren't fun | Prototype one by Jan 7. If it fails, go puzzle-only. |
 | Too much content for one person | Areas are built in order, rough first. Review on Jan 15. |
 | The jam's file scan dislikes Godot's `.pck` file | Ask in #submission-support this week |
-| Runs badly on Windows | Test a build on a real PC in week 1, then weekly |
+| Breaks or runs badly on Windows, and there's no PC at hand | GitHub starts every build on Windows. Test on a borrowed or rented PC by January 7, then weekly. |
