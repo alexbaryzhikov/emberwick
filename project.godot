@@ -252,6 +252,10 @@ interact={
 )]
 }
 
+[physics]
+
+common/physics_interpolation=true
+
 [rendering]
 
 textures/vram_compression/import_s3tc_bptc=true

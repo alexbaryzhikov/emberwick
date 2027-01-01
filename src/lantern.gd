@@ -33,6 +33,9 @@ var _elapsed: float
 var _start: Vector3
 var _landing: Landing
 
+func _ready() -> void:
+	_follow_hand()
+
 static func throw_distance(held_seconds: float) -> float:
 	return lerpf(MIN_THROW, MAX_THROW, clampf(held_seconds / FULL_THROW_SECONDS, 0.0, 1.0))
 
@@ -64,6 +67,7 @@ func reset_to_start() -> void:
 	state = State.CARRIED
 	light.radius = 0.0
 	_follow_hand()
+	reset_physics_interpolation()
 
 func _physics_process(delta: float) -> void:
 	_elapsed += delta

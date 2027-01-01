@@ -202,7 +202,7 @@ func test_bridge_needs_the_pillar(t) -> void:
 - [x] **Step 3:** Implement `Lantern`. Use a ray from the hand to the target to find walls, then snap to a resting spot within 1 m, then use a ray straight down (up to 3 m) from the landing point to find the floor.
 - [x] **Step 4:** Run the tests. Expect 0 failures.
 - [x] **Step 5:** Implement `Player`: speed 5 m/s, turning to face the direction of movement. Hold `throw` to stand still and show a landing marker, which snaps to resting spots too. While it's held, the movement controls turn the hero at 180° per second. Release to throw. Press `throw` while landed to recall.
-- [x] **Step 6:** Set the camera to a fixed angle: 45° around, 40° down, 30° field of view, 20 m away, following the hero smoothly.
+- [x] **Step 6:** Set the camera to a fixed angle: 45° around, 40° down, 30° field of view, 20 m away, following the hero smoothly. While aiming or with the lantern out, lean the focus 35% of the way towards the marker or lantern, 2.8 m at most.
 - [ ] **Step 7:** Play for 10 minutes and change only speed, flight time and arc height until throwing feels good on its own. Write changed values into Global Constraints and update the tests to match.
 - [x] **Step 8:** Commit: `hero and lantern`.
 

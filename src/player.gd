@@ -10,6 +10,7 @@ const COOL := Color("6fb3b0")
 @export_range(0, 1440, 1, "radians_as_degrees") var move_turn_rate := deg_to_rad(900)
 @export_range(0, 1440, 1, "radians_as_degrees") var aim_turn_rate := deg_to_rad(180)
 @export var camera_smoothing := 6.0
+@export_range(0, 1) var camera_lean := 0.35
 @export var lantern: Lantern
 @export var camera: Camera3D
 @export var landing_marker: MeshInstance3D
@@ -20,6 +21,7 @@ var last_safe: Vector3
 var _aiming := false
 var _held_seconds := 0.0
 var _start: Transform3D
+var _aim_point: Vector3
 
 func _ready() -> void:
 	_start = global_transform
@@ -32,6 +34,7 @@ func reset_to_start() -> void:
 	velocity = Vector3.ZERO
 	hearts = MAX_HEARTS
 	last_safe = global_position
+	reset_physics_interpolation()
 	_stop_aiming()
 	_snap_camera()
 
@@ -41,7 +44,7 @@ func _physics_process(delta: float) -> void:
 	_turn_towards(direction, (aim_turn_rate if _aiming else move_turn_rate) * delta)
 	if _aiming:
 		direction = Vector3.ZERO
-		_show_landing()
+		_update_aim()
 	velocity = direction * move_speed + Vector3.UP * velocity.y + get_gravity() * delta
 	move_and_slide()
 	if camera:
@@ -67,14 +70,19 @@ func _stop_aiming() -> void:
 	if landing_marker:
 		landing_marker.hide()
 
-func _show_landing() -> void:
-	if not landing_marker:
-		return
+func _update_aim() -> void:
 	var landing := lantern.find_landing(_throw_target())
+	_aim_point = landing.point
+	if landing_marker:
+		_show_marker(landing)
+
+func _show_marker(landing: Lantern.Landing) -> void:
 	landing_marker.global_position = landing.point
 	var material: StandardMaterial3D = landing_marker.material_override
 	material.albedo_color = WARM if landing.has_ground else COOL
-	landing_marker.show()
+	if not landing_marker.visible:
+		landing_marker.show()
+		landing_marker.reset_physics_interpolation()
 
 func _throw_target() -> Vector3:
 	return global_position - global_basis.z * Lantern.throw_distance(_held_seconds)
@@ -92,8 +100,18 @@ func _screen_direction() -> Vector3:
 	return right * input.x + right.cross(Vector3.UP) * input.y
 
 func _camera_goal() -> Vector3:
-	return global_position + camera.global_basis.z * CAMERA_DISTANCE
+	return global_position + _focus_lean() + camera.global_basis.z * CAMERA_DISTANCE
+
+func _focus_lean() -> Vector3:
+	var target := global_position
+	if _aiming:
+		target = _aim_point
+	elif lantern and lantern.state != Lantern.State.CARRIED:
+		target = lantern.global_position
+	var offset := (target - global_position) * Vector3(1, 0, 1)
+	return offset.limit_length(Lantern.MAX_THROW) * camera_lean
 
 func _snap_camera() -> void:
 	if camera:
-		camera.global_position = _camera_goal()
+		camera.global_position = global_position + camera.global_basis.z * CAMERA_DISTANCE
+		camera.reset_physics_interpolation()
