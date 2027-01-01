@@ -80,3 +80,24 @@ func test_teleports_do_not_slide(t) -> void:
 	for i in moving.size():
 		t.eq(offsets[i] < 0.001, true, "%s restarts in place, drawn %s m away" % [moving[i].name, offsets[i]])
 	room.get_parent().free()
+
+func _lean(hero: Player) -> float:
+	var focus := hero.camera.global_position - hero.camera.global_basis.z * Player.CAMERA_DISTANCE
+	return focus.distance_to(hero.global_position)
+
+func test_camera_does_not_swing_back_in_flight(t) -> void:
+	var room := _load_room(t)
+	var hero: Player = room.get_node("Hero")
+	await _wait(t, 3)
+	Input.action_press("throw")
+	await _wait(t, FULL_THROW_FRAMES)
+	Input.action_release("throw")
+	var furthest := _lean(hero)
+	var pulled_back := 0.0
+	for i in 2 * SETTLE_FRAMES:
+		await t.physics_frame
+		furthest = maxf(furthest, _lean(hero))
+		pulled_back = maxf(pulled_back, furthest - _lean(hero))
+	t.eq(hero.lantern.state, Lantern.State.LANDED, "landed")
+	t.eq(pulled_back < 0.02, true, "camera pulled back %s m" % pulled_back)
+	room.get_parent().free()

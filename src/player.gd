@@ -104,7 +104,7 @@ func _camera_goal() -> Vector3:
 
 func _focus_lean() -> Vector3:
 	var target := global_position
-	if _aiming:
+	if _aiming or (lantern and lantern.state == Lantern.State.FLYING):
 		target = _aim_point
 	elif lantern and lantern.state != Lantern.State.CARRIED:
 		target = lantern.global_position
