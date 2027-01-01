@@ -190,7 +190,7 @@ func test_bridge_needs_the_pillar(t) -> void:
 - Resting spots: `Marker3D` nodes in the group `lantern_rest`
 - `class_name Player extends CharacterBody3D`: `var lantern: Lantern`, `var hearts: int = 3`, `var last_safe: Vector3`
 
-- [ ] **Step 1:** Write the failing tests in `tests/test_lantern.gd`. Build a floor and a wall from `StaticBody3D` boxes, and step time with `await t.physics_frame`:
+- [x] **Step 1:** Write the failing tests in `tests/test_lantern.gd`. Build a floor and a wall from `StaticBody3D` boxes, and step time with `await t.physics_frame`:
   - `test_throw_distance`: 0 s gives 2.0; 0.8 s and 5 s both give 8.0; 0.4 s gives 5.0.
   - `test_light_only_when_landed`: `light.radius` is 0 while carried, flying and returning, and 4.0 once landed.
   - `test_throw_ignored_in_flight`: a second `throw_to` during flight returns `false`, and the target doesn't change.
@@ -198,13 +198,13 @@ func test_bridge_needs_the_pillar(t) -> void:
   - `test_drop_returns_lantern`: with no floor at the target, the state ends as `CARRIED`.
   - `test_snaps_to_rest`: a target 0.9 m from a resting spot lands exactly on it, even if the target itself is over a drop. A target 1.1 m away doesn't snap.
   - `test_room_shares_light`: a `Lantern` inside a `Room` has the room's `light`.
-- [ ] **Step 2:** Run the tests. Expect failures because `Lantern` doesn't exist.
-- [ ] **Step 3:** Implement `Lantern`. Use a ray from the hand to the target to find walls, then snap to a resting spot within 1 m, then use a ray straight down (up to 3 m) from the landing point to find the floor.
-- [ ] **Step 4:** Run the tests. Expect 0 failures.
-- [ ] **Step 5:** Implement `Player`: speed 5 m/s, turning to face the direction of movement. Hold `throw` to stand still and show a landing marker, which snaps to resting spots too. While it's held, the movement controls turn the hero at 180° per second. Release to throw. Press `throw` while landed to recall.
-- [ ] **Step 6:** Set the camera to a fixed angle: 45° around, 40° down, 30° field of view, 20 m away, following the hero smoothly.
+- [x] **Step 2:** Run the tests. Expect failures because `Lantern` doesn't exist.
+- [x] **Step 3:** Implement `Lantern`. Use a ray from the hand to the target to find walls, then snap to a resting spot within 1 m, then use a ray straight down (up to 3 m) from the landing point to find the floor.
+- [x] **Step 4:** Run the tests. Expect 0 failures.
+- [x] **Step 5:** Implement `Player`: speed 5 m/s, turning to face the direction of movement. Hold `throw` to stand still and show a landing marker, which snaps to resting spots too. While it's held, the movement controls turn the hero at 180° per second. Release to throw. Press `throw` while landed to recall.
+- [x] **Step 6:** Set the camera to a fixed angle: 45° around, 40° down, 30° field of view, 20 m away, following the hero smoothly.
 - [ ] **Step 7:** Play for 10 minutes and change only speed, flight time and arc height until throwing feels good on its own. Write changed values into Global Constraints and update the tests to match.
-- [ ] **Step 8:** Commit: `hero and lantern`.
+- [x] **Step 8:** Commit: `hero and lantern`.
 
 ---
 
