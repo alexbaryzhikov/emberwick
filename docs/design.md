@@ -191,5 +191,5 @@ Source: https://joinaigamejam.com/#/rules, read January 1, 2027. Check again bef
 |---|---|
 | Fights aren't fun | Prototype one by Jan 7. If it fails, go puzzle-only. |
 | Too much content for one person | Areas are built in order, rough first. Review on Jan 15. |
-| The jam's file scan dislikes Godot's `.pck` file | Ask in #submission-support this week |
+| The jam's file scan dislikes Godot's `.pck` file | Submit on January 27, which leaves a day to repackage |
 | Breaks or runs badly on Windows, and there's no PC at hand | GitHub starts every build on Windows. Test on a borrowed or rented PC by January 7, then weekly. |

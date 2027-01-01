@@ -126,9 +126,8 @@ func _initialize() -> void:
 - [x] **Step 4:** Add a smoke test asserting `t.eq(1, 2, "smoke")`. Run it and expect `1 failures` and exit code 1. Then make it call a method on `null`, then use an undeclared name, and expect a failure and exit code 1 both times. Finally change it to `t.eq(1, 1, "smoke")` and expect `1 tests, 0 failures`.
 - [x] **Step 5:** The export templates are installed. Add a preset named `Windows` (x86_64) that leaves out `tests/*`, then run `mkdir -p build && godot --headless --path . --export-release "Windows" build/emberwick.exe`. Expect an `.exe` and a `.pck` in `build/`.
 - [x] **Step 6:** Add a GitHub workflow that exports the game on every push and starts it on a Windows machine with `--headless --quit-after 120 --log-file run.log`. It fails on a non-zero exit code or an `ERROR` line in the log. It does this for a release and a debug build, because release builds don't log script errors. This catches crashes and missing files, not visual or speed problems.
-- [ ] **Step 7:** Ask in #submission-support, without posting any file: "Does a Godot Windows export (.exe plus .pck) pass the ZIP scan?"
-- [x] **Step 8:** In `docs/ai-and-assets.md`, add Godot and Claude's use for code.
-- [x] **Step 9:** Commit: `project, test runner and Windows export`.
+- [x] **Step 7:** In `docs/ai-and-assets.md`, add Godot and Claude's use for code.
+- [x] **Step 8:** Commit: `project, test runner and Windows export`.
 
 **By January 7, without holding up other tasks:** run a build on a borrowed or rented Windows PC with a graphics card, once Task 4's shaders exist. Check that it starts, looks the same as on the Mac, and note the frame rate.
 
