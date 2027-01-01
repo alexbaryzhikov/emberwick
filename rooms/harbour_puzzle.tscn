@@ -138,6 +138,7 @@ size = Vector3(4, 0.02, 1.6)
 [node name="HarbourPuzzle" instance=ExtResource("1_base") node_paths=PackedStringArray("exit", "result")]
 exit = NodePath("Exit")
 result = NodePath("Overlay/Result")
+next_room = "res://rooms/first_fight.tscn"
 
 [node name="Hero" parent="."]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0.5, 0, -13)

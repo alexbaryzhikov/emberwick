@@ -7,7 +7,7 @@ The jam requires you to disclose every AI tool, including for ideas, autocomplet
 | First used | Tool | Used for |
 |---|---|---|
 | 2027-01-01 | Claude (Claude Opus 5.6) | Brainstorming the concept, suggesting the name, writing the design and week 1 plan, proposing the art direction and starting palette |
-| 2027-01-01 | Claude Code (Claude Opus 5.6) | Writing and debugging code: project setup, test runner, first room, Windows export, GitHub workflow, light rules, hero and lantern, remembered objects and their shaders, puzzle room |
+| 2027-01-01 | Claude Code (Claude Opus 5.6) | Writing and debugging code: project setup, test runner, first room, Windows export, GitHub workflow, light rules, hero and lantern, remembered objects and their shaders, puzzle room, Grey Walkers and fight room |
 
 ## Third-party software and assets
 

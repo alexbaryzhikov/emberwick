@@ -1,10 +1,15 @@
 class_name Player
 extends CharacterBody3D
 
+signal defeated
+
 const MAX_HEARTS := 3
 const CAMERA_DISTANCE := 20.0
 const FALL_LIMIT := 4.0
 const GROUND_PROBE := 0.2
+const GRACE_SECONDS := 1.0
+const FLASH_SECONDS := 0.2
+const LOST_HEART_ALPHA := 0.15
 const WARM := Color("f0b54a")
 const COOL := Color("6fb3b0")
 
@@ -16,14 +21,21 @@ const COOL := Color("6fb3b0")
 @export var lantern: Lantern
 @export var camera: Camera3D
 @export var landing_marker: MeshInstance3D
+@export var hurt_flash: MeshInstance3D
+@export var heart_shapes: Array[CanvasItem]
 
-var hearts: int = MAX_HEARTS
+var hearts: int = MAX_HEARTS:
+	set(value):
+		hearts = value
+		for i in heart_shapes.size():
+			heart_shapes[i].self_modulate.a = 1.0 if i < hearts else LOST_HEART_ALPHA
 var last_safe: Vector3
 
 var _aiming := false
 var _held_seconds := 0.0
 var _start: Transform3D
 var _aim_point: Vector3
+var _grace_left := 0.0
 
 func _ready() -> void:
 	_start = global_transform
@@ -36,11 +48,29 @@ func reset_to_start() -> void:
 	velocity = Vector3.ZERO
 	hearts = MAX_HEARTS
 	last_safe = global_position
+	_set_grace(0.0)
 	reset_physics_interpolation()
 	_stop_aiming()
 	_snap_camera()
 
+func hurt() -> void:
+	if hearts == 0 or is_in_grace():
+		return
+	hearts -= 1
+	_set_grace(GRACE_SECONDS)
+	if hearts == 0:
+		defeated.emit()
+
+func is_in_grace() -> bool:
+	return _grace_left > 0.0
+
+func _set_grace(seconds: float) -> void:
+	_grace_left = maxf(seconds, 0.0)
+	if hurt_flash:
+		hurt_flash.visible = _grace_left > GRACE_SECONDS - FLASH_SECONDS
+
 func _physics_process(delta: float) -> void:
+	_set_grace(_grace_left - delta)
 	var direction := _screen_direction()
 	_handle_throw(delta)
 	_turn_towards(direction, (aim_turn_rate if _aiming else move_turn_rate) * delta)

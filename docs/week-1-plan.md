@@ -41,7 +41,9 @@
 | `src/remembered.gd` | Turns an object on or off with the light |
 | `src/remembered.gdshader` | Forms or dissolves a whole object |
 | `src/light_edge.gdshader` | Draws the lit area and its rim on the ground and walls |
-| `src/grey_walker.gd` | Chase, lunge, wake |
+| `src/grey_walker.gd`, `src/grey_walker.tscn` | Chase, lunge, wake |
+| `src/walk_grid.gd` | Where a Walker can walk, around obstacles and the light |
+| `src/wake_ring.gdshader` | The ring that fills as a Walker wakes |
 | `src/room.gd` | Owns the `LightField`, shares it, restarts the room |
 | `rooms/room_base.tscn` | Hero, lantern, camera, sun and ambient light, shared by every room |
 | `rooms/harbour_puzzle.tscn`, `rooms/first_fight.tscn` | The two test rooms |
@@ -259,7 +261,7 @@ Three beats, with no text on screen. Coordinates are metres from the near edge o
 
 ### Task 6: The fight room
 
-**Files:** Create `src/grey_walker.gd`, `rooms/first_fight.tscn`. Modify `src/player.gd`, `src/room.gd`. Test: `tests/test_grey_walker.gd`
+**Files:** Create `src/grey_walker.gd`, `src/grey_walker.tscn`, `src/walk_grid.gd`, `src/wake_ring.gdshader`, `rooms/first_fight.tscn`. Modify `src/player.gd`, `src/room.gd`, `rooms/room_base.tscn`, `rooms/harbour_puzzle.tscn`. Test: `tests/test_grey_walker.gd`, `tests/test_first_fight.gd`, `tests/test_harbour_puzzle.gd`
 
 **Consumes:** `LightField.contains(point)`, `Player`, `Room.restart()`
 
@@ -272,7 +274,7 @@ How Walkers treat the light:
 - Light landing on one calms it at once, unless it's mid-lunge. Calmed Walkers stand still.
 - A lunge keeps the direction it started with, and still hurts inside the light. If it ends in the light, the Walker is calmed.
 
-- [ ] **Step 1:** Write the failing tests:
+- [x] **Step 1:** Write the failing tests:
   - `test_wakes_after_three_seconds`: 2.9 s in the light gives `CALMED`, and 3.1 s gives `AWAKE`.
   - `test_leaving_light_resets`: 2 s lit, then dark, gives `CHASE`. It needs a full 3 s again.
   - `test_awake_is_permanent`: `AWAKE` remains after the light goes.
@@ -281,12 +283,12 @@ How Walkers treat the light:
   - `test_lunge_reaches_into_light`: a hero standing still beside the lantern loses one heart to a lunge from the edge, and the Walker ends up `CALMED`.
   - `test_hurt_grace_period`: two `hurt()` calls in the same frame leave 2 hearts.
   - `test_restart_resets_lantern`: with the lantern landed, losing the third heart restarts the room with `hearts == 3`, the lantern `CARRIED`, the light radius 0, and every Walker back at its start in `CHASE`, including awake ones.
-- [ ] **Step 2:** Run the tests. Expect failures because `GreyWalker` doesn't exist.
-- [ ] **Step 3:** Implement `GreyWalker`, `Player.hurt()` and the restart. A ring around the Walker fills as it wakes.
-- [ ] **Step 4:** Run the tests. Expect 0 failures.
-- [ ] **Step 5:** Build a 14 × 14 m room with four pillars to dodge around. First one Walker, then two at once. Waking all of them opens the exit.
+- [x] **Step 2:** Run the tests. Expect failures because `GreyWalker` doesn't exist.
+- [x] **Step 3:** Implement `GreyWalker`, `Player.hurt()` and the restart. A ring around the Walker fills as it wakes.
+- [x] **Step 4:** Run the tests. Expect 0 failures.
+- [x] **Step 5:** Build a 14 × 14 m room with four pillars to dodge around. First one Walker, then two at once. Waking all of them opens the exit.
 - [ ] **Step 6:** Play until the two-Walker fight is tense but fair. Change only the starting values above.
-- [ ] **Step 7:** Connect the puzzle room's exit to this room, and commit: `first fight`.
+- [x] **Step 7:** Connect the puzzle room's exit to this room, and commit: `first fight`.
 
 ---
 
