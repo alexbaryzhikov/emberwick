@@ -7,11 +7,13 @@ The jam requires you to disclose every AI tool, including for ideas, autocomplet
 | First used | Tool | Used for |
 |---|---|---|
 | 2027-01-01 | Claude (Claude Opus 5.6) | Brainstorming the concept, suggesting the name, writing the design and week 1 plan, proposing the art direction and starting palette |
+| 2027-01-01 | Claude Code (Claude Opus 5.6) | Writing and debugging code: project setup, test runner, first room, Windows export and GitHub workflow |
 
 ## Third-party software and assets
 
 | Added | Name | Source | Licence | Used for |
 |---|---|---|---|---|
+| 2027-01-01 | Godot 4.8 | https://godotengine.org | MIT | Game engine, included in the exported game |
 
 ## Reused code of your own
 

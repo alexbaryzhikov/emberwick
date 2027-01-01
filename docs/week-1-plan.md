@@ -64,8 +64,8 @@ Passing looks like `N tests, 0 failures` and exit code 0. The `--import` step is
 **Produces:** the test runner. Each `tests/test_*.gd` extends `RefCounted`. Every method starting with `test_` receives the runner `t`, which offers `t.eq(actual, expected, label)`, `t.root` and `t.physics_frame`. A test fails if it crashes, checks nothing or runs longer than 20 s of game time. A file that doesn't compile counts as a failure.
 
 - [x] **Step 1:** In the `emberwick` folder, run `git init` and commit `docs/` on its own first.
-- [ ] **Step 2:** Create the project, named `Emberwick`: Forward+, 1920×1080, main scene `rooms/harbour_puzzle.tscn`. Ignore `.godot/`, `build/` and `.DS_Store`. Commit the `.uid` files Godot creates. Add input actions `move_left`, `move_right`, `move_up`, `move_down`, `throw` and `interact`, using the bindings in the design's Controls table.
-- [ ] **Step 3:** Write the test runner:
+- [x] **Step 2:** Create the project, named `Emberwick`: Forward+, 1920×1080, main scene `rooms/harbour_puzzle.tscn`. Ignore `.godot/`, `build/` and `.DS_Store`. Commit the `.uid` files Godot creates. Add input actions `move_left`, `move_right`, `move_up`, `move_down`, `throw` and `interact`, using the bindings in the design's Controls table.
+- [x] **Step 3:** Write the test runner:
 
 ```gdscript
 extends SceneTree
@@ -123,12 +123,12 @@ func _initialize() -> void:
 	quit(1 if failures or count == 0 else 0)
 ```
 
-- [ ] **Step 4:** Add a smoke test asserting `t.eq(1, 2, "smoke")`. Run it and expect `1 failures` and exit code 1. Then make it call a method on `null`, then use an undeclared name, and expect a failure and exit code 1 both times. Finally change it to `t.eq(1, 1, "smoke")` and expect `1 tests, 0 failures`.
-- [ ] **Step 5:** The export templates are installed. Add a preset named `Windows` (x86_64) that leaves out `tests/*`, then run `mkdir -p build && godot --headless --path . --export-release "Windows" build/emberwick.exe`. Expect an `.exe` and a `.pck` in `build/`.
-- [ ] **Step 6:** Add a GitHub workflow that exports the game on every push and starts it on a Windows machine with `--headless --quit-after 120 --log-file run.log`. It fails on a non-zero exit code or an `ERROR` line in the log. This catches crashes and missing files, not visual or speed problems.
+- [x] **Step 4:** Add a smoke test asserting `t.eq(1, 2, "smoke")`. Run it and expect `1 failures` and exit code 1. Then make it call a method on `null`, then use an undeclared name, and expect a failure and exit code 1 both times. Finally change it to `t.eq(1, 1, "smoke")` and expect `1 tests, 0 failures`.
+- [x] **Step 5:** The export templates are installed. Add a preset named `Windows` (x86_64) that leaves out `tests/*`, then run `mkdir -p build && godot --headless --path . --export-release "Windows" build/emberwick.exe`. Expect an `.exe` and a `.pck` in `build/`.
+- [x] **Step 6:** Add a GitHub workflow that exports the game on every push and starts it on a Windows machine with `--headless --quit-after 120 --log-file run.log`. It fails on a non-zero exit code or an `ERROR` line in the log. It does this for a release and a debug build, because release builds don't log script errors. This catches crashes and missing files, not visual or speed problems.
 - [ ] **Step 7:** Ask in #submission-support, without posting any file: "Does a Godot Windows export (.exe plus .pck) pass the ZIP scan?"
-- [ ] **Step 8:** In `docs/ai-and-assets.md`, add Godot and Claude's use for code.
-- [ ] **Step 9:** Commit: `project, test runner and Windows export`.
+- [x] **Step 8:** In `docs/ai-and-assets.md`, add Godot and Claude's use for code.
+- [x] **Step 9:** Commit: `project, test runner and Windows export`.
 
 **By January 7, without holding up other tasks:** run a build on a borrowed or rented Windows PC with a graphics card, once Task 4's shaders exist. Check that it starts, looks the same as on the Mac, and note the frame rate.
 

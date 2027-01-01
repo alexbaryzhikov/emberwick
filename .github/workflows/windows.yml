@@ -1,0 +1,76 @@
+name: Windows
+
+on: push
+
+permissions:
+  contents: read
+
+env:
+  GODOT_VERSION: "4.8"
+
+jobs:
+  export-and-start:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Godot and its Windows templates
+        shell: bash
+        run: |
+          cd "$(cygpath -u "$RUNNER_TEMP")"
+          release="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable"
+          editor="Godot_v${GODOT_VERSION}-stable_win64.exe.zip"
+          templates="Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
+          for file in SHA512-SUMS.txt "$editor" "$templates"; do
+            curl --fail --silent --show-error --location --retry 3 --output "$file" "$release/$file"
+          done
+          for file in "$editor" "$templates"; do
+            awk -v file="$file" '$2 == file' SHA512-SUMS.txt | sha512sum --check --strict -
+          done
+          unzip -q "$editor" -d godot
+          unzip -q "$templates" templates/version.txt 'templates/windows_*_x86_64*.exe'
+          destination="$(cygpath -u "$APPDATA")/Godot/export_templates/${GODOT_VERSION}.stable"
+          mkdir -p "$destination"
+          mv templates/* "$destination/"
+
+      - name: Export
+        shell: bash
+        run: |
+          temp="$(cygpath -u "$RUNNER_TEMP")"
+          godot="$temp/godot/Godot_v${GODOT_VERSION}-stable_win64_console.exe"
+          for build in release debug; do
+            mkdir -p "$temp/$build"
+            "$godot" --headless --path . "--export-$build" Windows "$RUNNER_TEMP\\$build\\emberwick.exe"
+            test -s "$temp/$build/emberwick.exe"
+            test -s "$temp/$build/emberwick.pck"
+          done
+
+      - name: Start the game
+        shell: pwsh
+        timeout-minutes: 5
+        run: |
+          foreach ($build in 'release', 'debug') {
+            $folder = Join-Path $env:RUNNER_TEMP $build
+            $log = Join-Path $folder 'run.log'
+            $game = Start-Process -FilePath (Join-Path $folder 'emberwick.exe') -WorkingDirectory $folder -ArgumentList '--headless', '--quit-after', '120', '--log-file', 'run.log' -PassThru
+            $null = $game.Handle
+            if (-not $game.WaitForExit(60000)) {
+              $game.Kill()
+              throw "The $build build did not quit within 60 seconds"
+            }
+            if (-not (Test-Path $log)) {
+              throw "The $build build wrote no log, exit code $($game.ExitCode)"
+            }
+            Write-Output "$build build, exit code $($game.ExitCode)"
+            Get-Content $log
+            if ($game.ExitCode -ne 0) {
+              throw "The $build build exited with code $($game.ExitCode)"
+            }
+            if (-not (Select-String -Path $log -Pattern 'Godot Engine' -Quiet)) {
+              throw "The $build build's log is incomplete"
+            }
+            if (Select-String -Path $log -Pattern 'ERROR' -CaseSensitive -Quiet) {
+              throw "The $build build logged an error"
+            }
+          }

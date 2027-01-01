@@ -1,0 +1,31 @@
+[gd_scene format=3]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_r7rhy"]
+albedo_color = Color(0.6392157, 0.64705884, 0.61960787, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_ivojw"]
+material = SubResource("StandardMaterial3D_r7rhy")
+size = Vector3(20, 1, 20)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_vrasj"]
+size = Vector3(20, 1, 20)
+
+[node name="HarbourPuzzle" type="Node3D" unique_id=1375356629]
+
+[node name="Floor" type="StaticBody3D" parent="." unique_id=1228176979]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="Floor" unique_id=2110387983]
+mesh = SubResource("BoxMesh_ivojw")
+
+[node name="Collision" type="CollisionShape3D" parent="Floor" unique_id=1568358806]
+shape = SubResource("BoxShape3D_vrasj")
+
+[node name="Light" type="DirectionalLight3D" parent="." unique_id=778189671]
+transform = Transform3D(0.8660254, -0.43301272, 0.24999999, 0, 0.49999997, 0.86602545, -0.5, -0.75, 0.43301266, 0, 0, 0)
+shadow_enabled = true
+
+[node name="Camera" type="Camera3D" parent="." unique_id=841318281]
+transform = Transform3D(-0.70710677, 0.45451945, -0.5416752, 0, 0.76604444, 0.6427876, 0.70710677, 0.45451945, -0.5416752, -10.833504, 12.855751, -10.833504)
+current = true
+fov = 30.0
