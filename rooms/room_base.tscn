@@ -1,0 +1,97 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" uid="uid://c5nqbcm7ywava" path="res://src/room.gd" id="1_room"]
+[ext_resource type="Script" uid="uid://cq2p2xh8upj0m" path="res://src/player.gd" id="2_player"]
+[ext_resource type="Script" uid="uid://ck3dd5ywhmhh6" path="res://src/lantern.gd" id="3_lantern"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_hero"]
+radius = 0.35
+height = 1.2
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_hero"]
+albedo_color = Color(0.85, 0.86, 0.83, 1)
+
+[sub_resource type="CapsuleMesh" id="CapsuleMesh_hero"]
+material = SubResource("StandardMaterial3D_hero")
+radius = 0.35
+height = 1.2
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_nose"]
+albedo_color = Color(0.43529412, 0.7019608, 0.6901961, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_nose"]
+material = SubResource("StandardMaterial3D_nose")
+size = Vector3(0.25, 0.2, 0.45)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_marker"]
+shading_mode = 0
+albedo_color = Color(0.9411765, 0.70980394, 0.2901961, 1)
+
+[sub_resource type="TorusMesh" id="TorusMesh_marker"]
+inner_radius = 0.3
+outer_radius = 0.42
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_lantern"]
+albedo_color = Color(0.9411765, 0.70980394, 0.2901961, 1)
+emission_enabled = true
+emission = Color(0.9411765, 0.70980394, 0.2901961, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_lantern"]
+material = SubResource("StandardMaterial3D_lantern")
+size = Vector3(0.28, 0.4, 0.28)
+
+[sub_resource type="Environment" id="Environment_dusk"]
+background_mode = 1
+background_color = Color(0.08627451, 0.12941177, 0.12156863, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.54, 0.64, 0.62, 1)
+ambient_light_energy = 0.6
+
+[node name="Room" type="Node3D" unique_id=1375356629]
+script = ExtResource("1_room")
+
+[node name="Light" type="DirectionalLight3D" parent="." unique_id=778189671]
+transform = Transform3D(-0.923077, 0.305522, -0.233635, 0, 0.60745, 0.794358, 0.384615, 0.733253, -0.560723, 0, 0, 0)
+shadow_enabled = true
+
+[node name="Environment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_dusk")
+
+[node name="Camera" type="Camera3D" parent="." unique_id=841318281]
+transform = Transform3D(-0.70710677, 0.45451945, -0.5416752, 0, 0.76604444, 0.6427876, 0.70710677, 0.45451945, -0.5416752, -10.833504, 12.855751, -10.833504)
+current = true
+fov = 30.0
+
+[node name="Hero" type="CharacterBody3D" parent="." unique_id=688891984 node_paths=PackedStringArray("lantern", "camera", "landing_marker")]
+collision_layer = 2
+script = ExtResource("2_player")
+lantern = NodePath("../Lantern")
+camera = NodePath("../Camera")
+landing_marker = NodePath("LandingMarker")
+
+[node name="Collision" type="CollisionShape3D" parent="Hero" unique_id=2140962491]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0)
+shape = SubResource("CapsuleShape3D_hero")
+
+[node name="Body" type="MeshInstance3D" parent="Hero" unique_id=507690113]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0)
+mesh = SubResource("CapsuleMesh_hero")
+
+[node name="Nose" type="MeshInstance3D" parent="Hero" unique_id=499661666]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.85, -0.4)
+mesh = SubResource("BoxMesh_nose")
+
+[node name="LandingMarker" type="MeshInstance3D" parent="Hero" unique_id=2042225526]
+top_level = true
+visible = false
+material_override = SubResource("StandardMaterial3D_marker")
+cast_shadow = 0
+mesh = SubResource("TorusMesh_marker")
+
+[node name="Lantern" type="Node3D" parent="." unique_id=1427694670 node_paths=PackedStringArray("holder")]
+script = ExtResource("3_lantern")
+holder = NodePath("../Hero")
+
+[node name="Mesh" type="MeshInstance3D" parent="Lantern" unique_id=1180329985]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2, 0)
+mesh = SubResource("BoxMesh_lantern")

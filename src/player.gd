@@ -4,6 +4,7 @@ extends CharacterBody3D
 const MAX_HEARTS := 3
 const CAMERA_DISTANCE := 20.0
 const FALL_LIMIT := 4.0
+const GROUND_PROBE := 0.2
 const WARM := Color("f0b54a")
 const COOL := Color("6fb3b0")
 
@@ -56,12 +57,17 @@ func _physics_process(delta: float) -> void:
 		camera.global_position = camera.global_position.lerp(_camera_goal(), 1.0 - exp(-camera_smoothing * delta))
 
 func _is_on_safe_ground() -> bool:
-	if not is_on_floor():
+	if not is_on_floor() or not _is_centre_over_ground():
 		return false
 	for i in get_slide_collision_count():
 		if get_slide_collision(i).get_collider() is Remembered:
 			return false
 	return true
+
+func _is_centre_over_ground() -> bool:
+	var probe := Vector3.UP * GROUND_PROBE
+	var ray := PhysicsRayQueryParameters3D.create(global_position + probe, global_position - probe, collision_mask, [get_rid()])
+	return not get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
 
 func _return_to_safe_spot() -> void:
 	global_position = last_safe

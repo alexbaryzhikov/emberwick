@@ -229,6 +229,22 @@ func test_walking_off_a_ledge_returns_to_stable_ground(t) -> void:
 	t.eq(hero.global_position.distance_to(hero.last_safe) < 0.01, true, "at the safe spot")
 	world.free()
 
+func test_slipping_off_a_rim_does_not_repeat(t) -> void:
+	for degrees in [0, 15, 30, 45, 60]:
+		var world := _world(t)
+		_ground(world, -10, 0)
+		var hero := _hero(world, Vector3(0, 0, -1.2))
+		await _wait(t, 5)
+		Input.action_press("move_down", cos(deg_to_rad(degrees)))
+		Input.action_press("move_right", sin(deg_to_rad(degrees)))
+		await _wait(t, FALL_FRAMES)
+		Input.action_release("move_down")
+		Input.action_release("move_right")
+		await _wait(t, FALL_FRAMES)
+		t.eq(hero.is_on_floor(), true, "%s degrees: stands again, at %s" % [degrees, hero.global_position])
+		t.eq(hero.last_safe.z <= 0.0, true, "%s degrees: safe spot is over the ground, at %s" % [degrees, hero.last_safe])
+		world.free()
+
 func test_falling_keeps_the_lantern_state(t) -> void:
 	var world := _world(t)
 	_ground(world, -10, 10)

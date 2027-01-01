@@ -43,6 +43,7 @@
 | `src/light_edge.gdshader` | Draws the lit area and its rim on the ground and walls |
 | `src/grey_walker.gd` | Chase, lunge, wake |
 | `src/room.gd` | Owns the `LightField`, shares it, restarts the room |
+| `rooms/room_base.tscn` | Hero, lantern, camera, sun and ambient light, shared by every room |
 | `rooms/harbour_puzzle.tscn`, `rooms/first_fight.tscn` | The two test rooms |
 | `tests/run.gd`, `tests/test_*.gd` | Tests |
 | `.github/workflows/windows.yml` | Starts every pushed build on Windows |
@@ -235,7 +236,7 @@ func test_bridge_needs_the_pillar(t) -> void:
 
 ### Task 5: The puzzle room
 
-**Files:** Modify `rooms/harbour_puzzle.tscn`, `src/room.gd`. Test: `tests/test_harbour_puzzle.gd`
+**Files:** Create `rooms/room_base.tscn`, `tests/plain_room.tscn`. Modify `rooms/harbour_puzzle.tscn`, `src/room.gd`, `src/player.gd`. Test: `tests/test_harbour_puzzle.gd`
 
 **Consumes:** `Remembered`, `Lantern`, `Room`
 
@@ -247,12 +248,12 @@ Three beats, with no text on screen. Coordinates are metres from the near edge o
 | 2. Bridge | 6 m gap, more than 5 m deep. Pillar at (0, 0, 3), 1 m wide, its top level with both banks and a resting spot at its centre. Past-only segments at x = 1, z = 0.75, 2.25, 3.75 and 5.25. | From either bank, part of the bridge is missing. The pillar completes it. |
 | 3. Gate | Past-only gate at (1, 0, 6.8), the only way out | The light that helped is now in the way. Take it back. |
 
-- [ ] **Step 1:** Write the failing test `test_layout_matches_rules`: load the scene and assert that nodes `Bridge1` to `Bridge4`, `Gate` and `Pillar` sit at the positions above, and that bridge and gate use `PAST_ONLY`. Also write `test_pillar_lights_everything`: a lantern thrown at a corner of the pillar makes all four segments and the gate solid.
-- [ ] **Step 2:** Run them. Expect failures because the nodes are missing.
-- [ ] **Step 3:** Build the room. Add an exit that shows a plain "done" and the time taken.
-- [ ] **Step 4:** Run the tests. Expect 0 failures.
-- [ ] **Step 5:** Play it start to finish, then try to break it: recall on the bridge, throw at every wall, run into the gate. Fix any way to get stuck or skip a beat.
-- [ ] **Step 6:** Commit: `harbour puzzle room`.
+- [x] **Step 1:** Write the failing test `test_layout_matches_rules`: load the scene and assert that nodes `Bridge1` to `Bridge4`, `Gate` and `Pillar` sit at the positions above, and that bridge and gate use `PAST_ONLY`. Also write `test_pillar_lights_everything`: a lantern thrown at a corner of the pillar makes all four segments and the gate solid.
+- [x] **Step 2:** Run them. Expect failures because the nodes are missing.
+- [x] **Step 3:** Build the room. Add an exit that shows a plain "done" and the time taken.
+- [x] **Step 4:** Run the tests. Expect 0 failures.
+- [x] **Step 5:** Play it start to finish, then try to break it: recall on the bridge, throw at every wall, run into the gate. Fix any way to get stuck or skip a beat.
+- [x] **Step 6:** Commit: `harbour puzzle room`.
 
 ---
 

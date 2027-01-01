@@ -9,7 +9,7 @@ func _load_room(t) -> Room:
 	var viewport := SubViewport.new()
 	viewport.size = SCREEN
 	t.root.add_child(viewport)
-	var room: Room = load("res://rooms/harbour_puzzle.tscn").instantiate()
+	var room: Room = load("res://tests/plain_room.tscn").instantiate()
 	viewport.add_child(room)
 	return room
 
