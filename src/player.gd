@@ -3,6 +3,7 @@ extends CharacterBody3D
 
 const MAX_HEARTS := 3
 const CAMERA_DISTANCE := 20.0
+const FALL_LIMIT := 4.0
 const WARM := Color("f0b54a")
 const COOL := Color("6fb3b0")
 
@@ -47,8 +48,28 @@ func _physics_process(delta: float) -> void:
 		_update_aim()
 	velocity = direction * move_speed + Vector3.UP * velocity.y + get_gravity() * delta
 	move_and_slide()
+	if _is_on_safe_ground():
+		last_safe = global_position
+	elif global_position.y < last_safe.y - FALL_LIMIT:
+		_return_to_safe_spot()
 	if camera:
 		camera.global_position = camera.global_position.lerp(_camera_goal(), 1.0 - exp(-camera_smoothing * delta))
+
+func _is_on_safe_ground() -> bool:
+	if not is_on_floor():
+		return false
+	for i in get_slide_collision_count():
+		if get_slide_collision(i).get_collider() is Remembered:
+			return false
+	return true
+
+func _return_to_safe_spot() -> void:
+	global_position = last_safe
+	velocity = Vector3.ZERO
+	reset_physics_interpolation()
+	_stop_aiming()
+	if lantern:
+		lantern.follow_teleport()
 
 func _handle_throw(delta: float) -> void:
 	if _aiming:
@@ -77,7 +98,7 @@ func _update_aim() -> void:
 		_show_marker(landing)
 
 func _show_marker(landing: Lantern.Landing) -> void:
-	landing_marker.global_position = landing.point
+	landing_marker.global_position = landing.surface
 	var material: StandardMaterial3D = landing_marker.material_override
 	material.albedo_color = WARM if landing.has_ground else COOL
 	if not landing_marker.visible:

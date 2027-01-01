@@ -216,20 +216,20 @@ func test_bridge_needs_the_pillar(t) -> void:
 
 **Produces:** `class_name Remembered extends StaticBody3D`: `@export var mode: LightField.Mode`, `var light: LightField`, `var solid: bool` and `var reach: float` (both read-only). The anchor is the node's own position. `reach` is how far from the lantern the object has formed (past) or dissolved (present). Also shader globals `light_pos` (vec3) and `light_radius` (float).
 
-- [ ] **Step 1:** Write the failing tests:
+- [x] **Step 1:** Write the failing tests:
   - `test_past_object_solid_only_in_light`: `solid` is false with radius 0, and true once the light covers it.
   - `test_waits_for_hero_to_leave`: with the hero overlapping when the light arrives, `solid` stays false. It turns true after the hero moves 3 m away.
   - `test_fall_returns_to_safe_spot`: a hero standing on a past-only box when the light goes out ends up at `last_safe` with `hearts == 3`.
   - `test_whole_object_forms`: with a 2 × 2 m gate whose anchor is lit but whose far corner is beyond 4 m, `reach` covers that corner within 0.3 s. It returns to 0 after the light goes.
-- [ ] **Step 2:** Run the tests. Expect failures because `Remembered` doesn't exist.
-- [ ] **Step 3:** Implement `Remembered`, checking the light every physics frame. In `Player`, update `last_safe` only while standing on ground that isn't `Remembered`, and return there when more than 4 m below it.
-- [ ] **Step 4:** Run the tests. Expect 0 failures.
-- [ ] **Step 5:** Write both shaders, each with a noisy edge and a 0.15 m glowing rim.
+- [x] **Step 2:** Run the tests. Expect failures because `Remembered` doesn't exist.
+- [x] **Step 3:** Implement `Remembered`, checking the light every physics frame. In `Player`, update `last_safe` only while standing on ground that isn't `Remembered`, and return there when more than 4 m below it.
+- [x] **Step 4:** Run the tests. Expect 0 failures.
+- [x] **Step 5:** Write both shaders, each with a noisy edge and a 0.15 m glowing rim.
   - `remembered`: discard each pixel farther from `light_pos` than `reach` (past) or nearer (present). `reach` is set per object. It follows `solid`, and sweeps between 0 and the object's farthest corner over 0.25 s, so a solid object is never partly hidden.
   - `light_edge`: for ground and walls, warm inside `light_radius` and cool outside.
   - `Lantern` sets both globals whenever the light changes. The radius grows and shrinks over 0.25 s for display only, and `light_pos` keeps its last value during recall. Game logic switches immediately.
-- [ ] **Step 6:** Play it: throw the lantern beside one past box and one present box. Expect one to form while the other dissolves, without flicker.
-- [ ] **Step 7:** Commit: `remembered objects and light edge`.
+- [x] **Step 6:** Play it: throw the lantern beside one past box and one present box. Expect one to form while the other dissolves, without flicker.
+- [x] **Step 7:** Commit: `remembered objects and light edge`.
 
 ---
 

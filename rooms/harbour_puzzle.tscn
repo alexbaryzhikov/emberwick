@@ -3,12 +3,13 @@
 [ext_resource type="Script" uid="uid://c5nqbcm7ywava" path="res://src/room.gd" id="1_room"]
 [ext_resource type="Script" uid="uid://cq2p2xh8upj0m" path="res://src/player.gd" id="2_player"]
 [ext_resource type="Script" uid="uid://ck3dd5ywhmhh6" path="res://src/lantern.gd" id="3_lantern"]
+[ext_resource type="Shader" uid="uid://dxjuxurw1c3qk" path="res://src/light_edge.gdshader" id="4_light_edge"]
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_r7rhy"]
-albedo_color = Color(0.6392157, 0.64705884, 0.61960787, 1)
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_ground"]
+shader = ExtResource("4_light_edge")
 
 [sub_resource type="BoxMesh" id="BoxMesh_ivojw"]
-material = SubResource("StandardMaterial3D_r7rhy")
+material = SubResource("ShaderMaterial_ground")
 size = Vector3(20, 1, 20)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_vrasj"]
