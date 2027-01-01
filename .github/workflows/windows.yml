@@ -28,11 +28,11 @@ jobs:
           for file in "$editor" "$templates"; do
             awk -v file="$file" '$2 == file' SHA512-SUMS.txt | sha512sum --check --strict -
           done
-          unzip -q "$editor" -d godot
-          unzip -q "$templates" templates/version.txt 'templates/windows_*_x86_64*.exe'
+          python -m zipfile --extract "$editor" godot
+          python -m zipfile --extract "$templates" .
           destination="$(cygpath -u "$APPDATA")/Godot/export_templates/${GODOT_VERSION}.stable"
           mkdir -p "$destination"
-          mv templates/* "$destination/"
+          mv templates/version.txt templates/windows_*_x86_64*.exe "$destination/"
 
       - name: Export
         shell: bash
