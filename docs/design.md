@@ -15,7 +15,7 @@ The feeling to protect is Little Big Adventure's: approachable, a charismatic he
 
 | Goals | Not in this game | Would make it a failure |
 |---|---|---|
-| Understood within 10 seconds of a trailer | Shops, crafting, XP, stats | Gloomy or lonely mood |
+| Understood within 10 seconds of a trailer | Shops, crafting, XP, stats | A remembered world that isn't cozy and warm |
 | Finished in about 20 minutes | Dialogue trees, side quests | The same puzzle or fight twice |
 | Warm, funny, slightly odd | Jumping, combos, weapon choice | Controls that need explaining |
 | Something new in every area | Multiplayer, voice acting | Losing more than a minute of progress |
@@ -166,6 +166,8 @@ At the top, you learn the Keeper put the light out himself. He had lost someone,
 | Miller | Talks only to her windmill | Hook, to hang the lantern on moving things |
 | The Keeper | Doesn't want to be woken | The ending |
 
+Keep islander lines short and written in advance. Don't generate dialogue while the game runs.
+
 ## The 20 minutes
 
 | Area | Time | New idea | Reward |
@@ -181,57 +183,79 @@ The jam requires at least 15 minutes. Aim for a typical first run of 20, with no
 
 ## Look and sound
 
-**A handmade miniature world.** In the present, the island is unpainted grey clay in soft fog. In the light, the same models are painted, lit and alive. The lantern paints the world back in.
+**The art style is not decided.** Three directions are open, and a test in the engine settles it by January 10.
 
-Chunky shapes, soft shadows and a fixed angled camera. The edge of the light is the signature effect: clay turns to paint behind a thin glowing rim.
+What holds in any style:
 
-### Characters: after Shaun Tan
+- The remembered world is cozy, warm, funny and slightly odd. The forgotten world is gloomy and lonely. The contrast is the point, so the light should always feel like relief.
+- Forgotten and remembered must look different at a glance, including in greyscale.
+- The camera is fixed and angled, looking down on the room.
+- Paths, drops and enemies have to read on a phone-sized video.
 
-Study the small sculpted figures in *The Singing Bones*.
+### Art styles to test
 
-- One big, simple silhouette each, recognizable as a black shape at game size.
-- Tiny or barely marked faces. Feeling comes from posture, head tilt and timing.
-- Slightly strange proportions, always gentle, never creepy.
-- Hand-shaped surfaces: soft dents and uneven edges, no fine detail.
-- One object tells you who someone is, such as the Baker's tray or the Miller's sail.
-- Grey islanders are the same figures without paint, frozen mid-gesture. Waking adds colour and movement.
+The lantern turns a forgotten world into a remembered one, so the main question for each style is what that change looks like.
 
-### Colour: after John Atkinson Grimshaw
+| Direction | Forgotten | Remembered | For | Against |
+|---|---|---|---|---|
+| **1. Storybook ink** | Pale paper with pencil lines only | Inked and filled with flat colour | Clearest change on a small screen. Flat colour hides uneven AI models. Charming. | Needs a good outline shader. Lines can flicker or clutter. |
+| **2. Clay miniature** | Unpainted grey clay | The same models, painted | Cozy and handmade. Stiff animation looks deliberate. | Needs convincing surfaces. Grey and painted can look alike in greyscale. |
+| **3. Painted light** | Misty shapes in a few close tones | Glowing colour and soft brushwork | Most atmospheric. Simple models are enough, because light does the work. | Easily too dark to read, and the remembered side may not feel warm enough. |
 
-Study his dusk streets and harbours: cold, damp air with a few glowing windows.
+**Suggestion: test all three, starting with storybook ink.** It gives the clearest before-and-after, which matters most when people vote on trailers. That is a guess until the styles are seen in the engine.
 
-- Always dusk. Cool blue-green shadows, misty distance, wet ground that catches the light.
-- **Warm light means remembered.** Nothing in the grey world is amber or orange, including menus and pickups.
-- Warm areas stay small until an area wakes. Then the windows light up one by one.
-- The lighthouse is the last and largest warm light in the game.
+### Style test
 
-Starting palette **(proposal)**, to be tuned in the engine:
+Build the same small scene in each style: one house, one islander, one bridge segment and the lantern. Use at least one AI-made model. Spend no more than half a day on each, and decide by **January 10**.
 
-| Use | Colour |
+Record the same five seconds each time: dark, throw, change, recall. Then compare:
+
+| Question | How to check |
 |---|---|
-| Deep shadow | `#16211F` |
-| Dusk sky and water | `#3A4F4C` |
-| Fog | `#8A9A94` |
-| Grey clay | `#A3A59E` |
-| Painted wood and stone | `#7A5A3C` |
-| Window glow | `#F0B54A` |
-| Lantern core | `#FFE2A0` |
+| Is the change obvious? | Show someone the clip once, without explaining it |
+| Does it read? | Greyscale and phone-sized screenshots |
+| Does the mood flip? | Ask for three words each for the dark and the lit world: gloomy and lonely, then cozy and warm |
+| Is it affordable? | Hours per finished prop, times the props needed |
+| Does it stay consistent? | Put two AI-made models side by side |
 
-### Keeping it consistent
+If two are close, take the cheaper one. Don't blend styles: one for shape and surface, plus one idea about light, is the limit.
 
-- Flat colours and soft bevels. No detailed textures.
-- One shared clay material for everything, including AI-made models.
-- Dusk must not mean hard to see. Paths, drops and enemies have to read in a greyscale screenshot and in a compressed video at phone size.
-- Both artists are references for mood and technique. Don't copy a specific figure, painting or composition, and don't put artists' names in AI image or model prompts. Describe the qualities above instead.
+### Art rules for any style (proposal)
+
+- **Make the lantern a real light.** Add a light to the landed lantern, brightest at the flame and fading towards 4 m, so the circle stops looking like a flat disc. Keep a crisp edge, because players judge the rules by it. In storybook ink, try two or three flat steps of light instead of a smooth fade.
+- **Keep one colour for the lantern.** Only the lantern, its marker and what it remembers use that colour. Amber is the placeholder now (`Player.WARM`). The carried lantern's glow should reach the hero and no farther.
+- **Use fog for depth, never over the play area.** The camera looks down, so put fog where the ground ends: in drops, over water and behind the last row of houses.
+- **Make the forgotten world beautiful, not dead.** Players spend much of the game looking at it. It should be gloomy, lonely and faded, but never ugly.
+- **Faces never move.** Give each character one expression. Feeling comes from posture, head tilt, timing and light. This works in all three styles and removes facial animation from the plan.
+- **Give each character one big, simple silhouette.** It should be recognizable as a black shape at game size.
+- **Let one object tell you who someone is,** such as the Baker's tray or the Miller's sail.
+- **Check readability automatically.** Add a script that takes a screenshot of every room, plus a greyscale copy and a phone-sized one. Build it before the style test, which needs it.
+
+### Artists to study
+
+Nobody here is the lead yet. Look at the group for each direction before testing it; an hour per group is enough.
+
+| Direction | Artist | Start with | Study |
+|---|---|---|---|
+| **1. Storybook ink** | Ivan Bilibin | *Vasilisa the Beautiful* illustrations | Bold outlines, flat colour, folk-tale shapes |
+| | Tove Jansson | *Moominpappa at Sea* | Odd, warm characters in few lines; an island with a lighthouse |
+| | Moebius (Jean Giraud) | *Arzach* | Clean lines and flat colour that still show depth |
+| **2. Clay miniature** | Shaun Tan | *The Singing Bones* | One solid shape per figure, hand-shaped surfaces |
+| | Jiří Trnka | *The Hand*, *The Emperor's Nightingale* (films) | Faces that don't move, yet feelings are clear |
+| **3. Painted light** | John Atkinson Grimshaw | *Shipping on the Clyde* | Cool dusk, wet ground, a few warm windows |
+| | Arkhip Kuindzhi | *Moonlit Night on the Dnieper* | One glow that commands a huge dark view |
+| | James McNeill Whistler | *Nocturne: Blue and Silver – Chelsea* | A harbour reduced to a few misty shapes |
+| | Vilhelm Hammershøi | *Dust Motes Dancing in the Sunbeams* | How rich a nearly grey palette can be |
+| **Any: the lantern** | Georges de La Tour | *Saint Joseph the Carpenter* | How one flame fades across a face and simplifies shapes |
+
+Images for Tan and Grimshaw are already in `docs/references/`. Add the others only after a style is chosen.
+
+**Rights:** Bilibin, Grimshaw, Kuindzhi, Whistler, Hammershøi and de La Tour died more than 70 years ago, so their work is out of copyright in Germany. Treat all the others as in copyright: study only, and keep their images out of the public repo. For everyone, don't copy a specific work, don't put names in AI prompts, and don't ship reference images.
 
 ### Sound
 
 - Sound follows the light: music and voices exist inside it, wind outside it.
 - Waking a place is the big reward: people step out and the music fills in.
-
-### First art test
-
-Week 1 stays in grey boxes. At the start of week 2, make one house and one islander in both versions, then throw the lantern at them. Settle the material, palette and light edge there before making anything else.
 
 ## Approaches considered
 
@@ -269,6 +293,20 @@ Source: https://joinaigamejam.com/#/rules, read January 1, 2027. Check again bef
 | Jan 27–28 | Submit on the 27th, then buffer | The entry shows as submitted |
 
 **Cut in this order if time runs short:** Thrower enemy, twins, warm bun, the hook and its puzzles, the boss fight (becomes a final puzzle). Don't cut the hero's animation, the light's edge effect or the wake-up moments.
+
+### Order of work (proposal)
+
+- **Stop adding mechanics and rooms; choose from the twelve.** Coding agents build working rules well, but score much lower on depth of content, and can't tell whether something is fun. The mechanics are ahead of schedule, so the risk is now pacing and charm. Let the week 1 playtests pick the rooms worth keeping, and give each of the four areas its best ones.
+- **Don't start the Thrower until all four areas can be played from start to end.** It's already first on the cut list. This only makes the order explicit.
+- **Finish one wake-up moment early, by January 15.** Both public votes, worth $90,000 of the prizes, are based on trailers only. Once the style is chosen, take one small corner of the harbour to final quality: the lantern lands, the world changes, the Harbourmaster wakes, the windows light up, the music fills in. It tests the whole art pipeline and gives the trailer its opening. It grows out of the style test.
+- **Split the work by what AI is good at:**
+
+| Decided and shaped by hand | AI builds and drafts |
+|---|---|
+| Room layouts and their order | Code, tests, tools, exports |
+| The hero's animation and timing | First versions of props and buildings |
+| Every islander's final lines | Variants to choose from |
+| What is fun, after watching people play | Ambience, effects and music drafts |
 
 ## Main risks
 
