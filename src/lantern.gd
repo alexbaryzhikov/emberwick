@@ -4,7 +4,7 @@ extends Node3D
 signal landed
 signal returned
 
-enum State { CARRIED, FLYING, LANDED, RETURNING }
+enum State { CARRIED, FLYING, LANDED, RETURNING, RAISED }
 
 class Landing:
 	var point: Vector3
@@ -104,6 +104,20 @@ func recall() -> bool:
 	_begin_return()
 	return true
 
+func raise(ground_below: Vector3) -> bool:
+	if state != State.CARRIED:
+		return false
+	state = State.RAISED
+	_shine_from(ground_below)
+	return true
+
+func lower() -> bool:
+	if state != State.RAISED:
+		return false
+	state = State.CARRIED
+	light.radius = 0.0
+	return true
+
 func reset_to_start() -> void:
 	state = State.CARRIED
 	light.radius = 0.0
@@ -122,7 +136,7 @@ func _physics_process(delta: float) -> void:
 	if shown_radius != light.radius:
 		shown_radius = move_toward(shown_radius, light.radius, LIGHT_RADIUS / LIGHT_SWEEP_SECONDS * delta)
 	match state:
-		State.CARRIED:
+		State.CARRIED, State.RAISED:
 			_follow_hand()
 		State.FLYING:
 			_fly()
@@ -155,12 +169,15 @@ func _fly() -> void:
 
 func _land() -> void:
 	state = State.LANDED
-	light.position = _landing.point
-	RenderingServer.global_shader_parameter_set(&"light_pos", light.position)
-	light.radius = LIGHT_RADIUS
+	_shine_from(_landing.point)
 	_bounce_height = 0.0
 	_bounce_speed = (throw_gravity * _flight.seconds - _flight.velocity.y) * bounciness
 	landed.emit()
+
+func _shine_from(ground: Vector3) -> void:
+	light.position = ground
+	RenderingServer.global_shader_parameter_set(&"light_pos", light.position)
+	light.radius = LIGHT_RADIUS
 
 func _tumble(progress: float) -> void:
 	var axis := Vector3.UP.cross(_flight.velocity).normalized()

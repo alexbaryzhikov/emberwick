@@ -2,7 +2,7 @@ extends RefCounted
 
 const FightPlay := preload("res://tests/fight_play.gd")
 const ROOM := "res://rooms/great_square.tscn"
-const FRAME_LIMIT := 9000
+const FRAME_LIMIT := 12000
 const AREA := 30.0 * 30.0
 
 func test_rules(t) -> void:
@@ -39,6 +39,11 @@ func test_passive_play_loses(t) -> void:
 		var play := FightPlay.new(t, ROOM)
 		await play.check_standing_still_loses(throws_first)
 		play.close()
+
+func test_standing_with_the_lantern_up_loses(t) -> void:
+	var play := FightPlay.new(t, ROOM)
+	await play.check_raising_loses(12)
+	play.close()
 
 func test_plays_to_the_exit(t) -> void:
 	var play := FightPlay.new(t, ROOM)

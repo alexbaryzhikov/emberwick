@@ -7,10 +7,13 @@ const FIGHT_LIMIT := 7200
 const SIGHT := 3.0
 const THROW_SPACE := 2.5
 const WAKE_FRAMES := 186
+const STAND_LIMIT := 3600
+const START_SPREAD := 1.5
 
 var misplaced: Array = []
 var hidden: Array = []
 var hurt := 0
+var lifts := 0
 
 func _init(runner, path: String) -> void:
 	super(runner, path)
@@ -162,6 +165,50 @@ func check_standing_still_loses(throws_first: bool) -> void:
 		await t.physics_frame
 		frames += 1
 	t.eq(defeats[0], 1, "defeated after %.1f s, lantern %s" % [frames / 60.0, "out" if throws_first else "in hand"])
+
+func wins_by_raising(seed_number: int, near: float) -> bool:
+	var random := RandomNumberGenerator.new()
+	random.seed = seed_number
+	room.restart()
+	hero.global_position += Vector3(random.randf_range(-START_SPREAD, START_SPREAD), 0, random.randf_range(-START_SPREAD, START_SPREAD))
+	await wait(2)
+	lifts = 0
+	var defeats := [0]
+	var count := func(): defeats[0] += 1
+	hero.defeated.connect(count)
+	var frames := 0
+	var was_up := false
+	while defeats[0] == 0 and not is_over() and frames < STAND_LIMIT:
+		var is_up := hero.lantern.state == Lantern.State.RAISED
+		lifts += 1 if is_up and not was_up else 0
+		was_up = is_up
+		_hold(&"raise_lantern", _nearest_distance() < near)
+		await t.physics_frame
+		frames += 1
+	_hold(&"raise_lantern", false)
+	hero.defeated.disconnect(count)
+	await wait(2)
+	return defeats[0] == 0 and is_over()
+
+func check_raising_loses(fights: int) -> void:
+	var wins := 0
+	for i in fights:
+		wins += 1 if await wins_by_raising(i, [5.0, 6.0, INF][i % 3]) else 0
+		t.eq(lifts > 0, true, "lifts it in fight %d" % i)
+	t.eq(wins <= fights / 10, true, "won %d of %d by standing still with the lantern up" % [wins, fights])
+
+func _hold(action: StringName, held: bool) -> void:
+	if held:
+		Input.action_press(action)
+	else:
+		Input.action_release(action)
+
+func _nearest_distance() -> float:
+	var nearest := 1000.0
+	for walker in walkers():
+		if not walker.dormant and walker.state != GreyWalker.State.AWAKE:
+			nearest = minf(nearest, walker.global_position.distance_to(hero.global_position))
+	return nearest
 
 func _watch() -> void:
 	if not is_instance_valid(room) or room.elapsed < 0.05:

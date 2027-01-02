@@ -21,7 +21,7 @@ func _init(runner, path: String) -> void:
 	hero = room.get_node("Hero")
 
 func close() -> void:
-	for action in MOVES + [&"throw"]:
+	for action in MOVES + [&"throw", &"raise_lantern"]:
 		Input.action_release(action)
 	room.free()
 
@@ -87,6 +87,16 @@ func recall() -> void:
 	await wait(2)
 	await _let_go()
 	t.eq(hero.lantern.state, Lantern.State.CARRIED, "recalled")
+
+func raise_lantern() -> void:
+	Input.action_press(&"raise_lantern")
+	await wait(SETTLE_FRAMES)
+	t.eq([hero.lantern.state, room.light.radius], [Lantern.State.RAISED, Lantern.LIGHT_RADIUS], "raised and lit")
+
+func lower_lantern() -> void:
+	Input.action_release(&"raise_lantern")
+	await wait(SETTLE_FRAMES)
+	t.eq([hero.lantern.state, room.light.radius], [Lantern.State.CARRIED, 0.0], "lowered and dark")
 
 func recall_and_run() -> void:
 	Input.action_press(&"move_up")

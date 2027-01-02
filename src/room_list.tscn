@@ -47,5 +47,6 @@ custom_minimum_size = Vector2(0, 24)
 [node name="Controls" type="Label" parent="Center/Page"]
 theme_override_colors/font_color = Color(0.69803923, 0.76862746, 0.74509805, 1)
 theme_override_font_sizes/font_size = 26
-text = "W, A, S, D move. The mouse aims: hold the left button to throw, press it again to recall. R restarts a room, Esc leaves it.
-Gamepad: left stick moves, right stick aims, A throws, recalls and starts a room, Back restarts it, Start leaves it."
+text = "W, A, S, D move and the mouse aims. Hold the left button to throw, press it again to recall. Hold the right button to lift the lantern.
+R restarts a room, Esc leaves it.
+Gamepad: left stick moves, right stick aims, A throws, recalls and starts a room, left trigger lifts, Back restarts, Start leaves."

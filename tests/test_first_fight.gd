@@ -1,5 +1,7 @@
 extends RefCounted
 
+const FightPlay := preload("res://tests/fight_play.gd")
+const FRAME_LIMIT := 12000
 const START := Vector3(0, 0, -6)
 const FAR_CORNER := Vector3(-9.3, 0, -9.3)
 const WAKE_FRAMES := 186
@@ -209,6 +211,11 @@ func test_standing_beside_the_lantern_loses(t) -> void:
 		frames += 1
 	t.eq(defeats[0], 1, "defeated after %.1f s, with %s" % [frames / 60.0, _states(room)])
 	room.free()
+
+func test_standing_with_the_lantern_up_loses(t) -> void:
+	var play := FightPlay.new(t, "res://rooms/first_fight.tscn")
+	await play.check_raising_loses(12)
+	play.close()
 
 func test_grazing_a_pillar_does_not_stop_a_lunge(t) -> void:
 	var room := _load_room(t)

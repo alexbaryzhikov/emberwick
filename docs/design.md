@@ -28,6 +28,7 @@ The feeling to protect is Little Big Adventure's: approachable, a charismatic he
 | Walk forwards / backwards | W / S, or up / down arrows | Left stick up / down |
 | Step left / right | A / D, or left / right arrows | Left stick left / right |
 | Throw (hold to aim farther) / recall | Left mouse button, or Space | A |
+| Lift the lantern (hold) | Right mouse button, or left Shift | Left trigger |
 | Talk, pick up, use | E | X |
 | Restart the room | R | Back |
 | Back to the room list | Esc | Start |
@@ -44,14 +45,22 @@ The lantern flies in the direction the hero faces. Holding the button shows wher
 
 The longer the button is held, the further he leans back and the higher he draws the lantern up behind him. At full strength, after 0.8 seconds, he trembles with the strain. Letting go whips the lantern out of his hand within a tenth of a second, towards the spot that was marked at that moment. He follows through and straightens up, and can already walk again. Pressing again before the lantern lands does nothing.
 
+Lifting the lantern takes 0.2 seconds: he bends into it, swings it up a little past its place and stands proudly, leaning back. The light comes on when it's up and goes out the moment the button is let go, and he can walk again at once.
+
+- He can lift it only while he carries it, stands on the ground and isn't throwing. While it's up he still faces the cursor, and the throw button does nothing.
+- If he's hit, he keeps holding it up. A restart or a defeat ends it.
+- If the ground under him exists only in the dark, it vanishes and he falls. The light goes out as he drops, and he returns to the last safe spot as after any fall.
+- After a restart or a fall, the button has to be pressed again. Pressed while the lantern is on its way back, it lifts the lantern as soon as it's caught.
+
 ## The lantern
 
 1. **Carried, it only glows.** Nothing changes around you.
 2. **Landed, it remembers.** Within 4 m, the world is as it used to be.
-3. **Recall always works**, from anywhere, so you can't get stuck. It starts slowly, speeds up into the hand, and the hero gives a little as he catches it.
-4. It can't pass through solid objects. Over a drop, it turns around in the air above the marked spot and returns to your hand.
-5. **It settles into resting spots.** Landing within 1 m of a marked spot, such as the top of a pillar, snaps it to the centre. Puzzles that need exact placement use these.
-6. **It has weight.** It's thrown overhand and falls under constant gravity, so farther throws leave faster and take longer. The light comes on at first contact, exactly where the marker was. The small bounce after that is only for show.
+3. **Lifted, it remembers too.** Held over his head, it lights the same 4 m around his feet, by the same rules. He can't walk meanwhile, so it's for looking around: finding hidden things without throwing and recalling all the time.
+4. **Recall always works**, from anywhere, so you can't get stuck. It starts slowly, speeds up into the hand, and the hero gives a little as he catches it.
+5. It can't pass through solid objects. Over a drop, it turns around in the air above the marked spot and returns to your hand.
+6. **It settles into resting spots.** Landing within 1 m of a marked spot, such as the top of a pillar, snaps it to the centre. Puzzles that need exact placement use these.
+7. **It has weight.** It's thrown overhand and falls under constant gravity, so farther throws leave faster and take longer. The light comes on at first contact, exactly where the marker was. The small bounce after that is only for show.
 
 Everything in the world is one of three kinds:
 
@@ -74,9 +83,9 @@ Fairness rules:
 Grey islanders are people the fog has turned to stone. You wake them; you don't kill them.
 
 - In the light they stand still, harmless and confused. After **3 seconds** in the light, they wake for good.
-- They won't walk into the light. They circle its edge to get near you, so you have to land it on them.
+- They won't walk into the light, landed or lifted. They circle its edge to get near you, so you have to land it on them.
 - A lunge that has already started still hurts, even inside the light. Standing beside the lantern isn't safe.
-- **The light only catches a lunging Grey if it lands on it.** After a hit, or a miss that ends in light it wasn't caught by, the Grey springs back to where the lunge began. Waiting beside the lantern for them to lunge into it doesn't work.
+- **The light only catches a lunging Grey if it lands on it.** After a hit, or a miss that ends in light it wasn't caught by, the Grey springs back to where the lunge began. Waiting beside the lantern for them to lunge into it doesn't work, and neither does standing still with the lantern up.
 - While the lantern is out you have nothing to defend yourself with. With two Greys, you wake one while dodging the other.
 - They come from different sides, so one throw rarely catches two. They take turns: a new attack starts at most every 1.1 seconds, by whichever has waited longest, and never during the second of grace after a hit.
 - The hero has **3 hearts**. Losing all of them restarts the current room at once.

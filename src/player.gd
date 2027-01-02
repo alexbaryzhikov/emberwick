@@ -3,12 +3,13 @@ extends CharacterBody3D
 
 signal defeated
 
-enum Throw { NONE, AIMING, RELEASING }
+enum Action { NONE, AIMING, RELEASING, RAISING }
 
 const MAX_HEARTS := 3
 const CAMERA_DISTANCE := 20.0
 const NEAREST_CURSOR := 0.4
 const STICK_NOTICED := 0.3
+const FALL_NOTICED := 0.5
 const FALL_LIMIT := 4.0
 const GROUND_PROBE := 0.2
 const GRACE_SECONDS := 1.0
@@ -24,6 +25,7 @@ static var uses_gamepad := false
 @export var camera_smoothing := 6.0
 @export_range(0, 1) var camera_lean := 0.45
 @export var release_time := 0.08
+@export var raise_time := 0.2
 @export var lantern: Lantern
 @export var pose: HeroPose
 @export var camera: Camera3D
@@ -38,9 +40,12 @@ var hearts: int = MAX_HEARTS:
 			heart_shapes[i].self_modulate.a = 1.0 if i < hearts else LOST_HEART_ALPHA
 var last_safe: Vector3
 
-var _throw := Throw.NONE
+var _action := Action.NONE
 var _held_seconds := 0.0
 var _release_seconds := 0.0
+var _raise_seconds := 0.0
+var _raise_height := 0.0
+var _needs_new_raise_press := true
 var _target: Vector3
 var _launch_velocity: Vector3
 var _start: Transform3D
@@ -71,7 +76,7 @@ func reset_to_start() -> void:
 	hearts = MAX_HEARTS
 	last_safe = global_position
 	_set_grace(0.0)
-	_cancel_throw()
+	_cancel_action()
 	reset_physics_interpolation()
 	_snap_camera()
 
@@ -96,8 +101,9 @@ func _physics_process(delta: float) -> void:
 	if camera:
 		_face_pointer()
 	_handle_throw(delta)
-	var walk := _walk_velocity() if _throw == Throw.NONE else Vector3.ZERO
-	if _throw == Throw.AIMING:
+	_handle_raise(delta)
+	var walk := _walk_velocity() if _action == Action.NONE else Vector3.ZERO
+	if _action == Action.AIMING:
 		_update_aim()
 	velocity = walk + Vector3.UP * velocity.y + get_gravity() * delta
 	var height := global_position.y
@@ -132,37 +138,66 @@ func _return_to_safe_spot() -> void:
 	_fall_offset += global_position - last_safe
 	global_position = last_safe
 	velocity = Vector3.ZERO
-	_cancel_throw()
+	_cancel_action()
 	reset_physics_interpolation()
 	if lantern:
 		lantern.follow_teleport()
 
 func _handle_throw(delta: float) -> void:
-	match _throw:
-		Throw.AIMING:
+	match _action:
+		Action.AIMING:
 			if Input.is_action_pressed("throw"):
 				_held_seconds += delta
 			else:
 				_begin_release()
 				_release(delta)
-		Throw.RELEASING:
+		Action.RELEASING:
 			_release(delta)
-		Throw.NONE:
+		Action.NONE:
 			if lantern and Input.is_action_just_pressed("throw"):
 				_press_throw()
 
 func _press_throw() -> void:
 	match lantern.state:
 		Lantern.State.CARRIED:
-			_throw = Throw.AIMING
+			_action = Action.AIMING
 			_held_seconds = 0.0
 			if pose:
 				pose.begin_windup()
 		Lantern.State.LANDED:
 			lantern.recall()
 
+func _handle_raise(delta: float) -> void:
+	if not Input.is_action_pressed("raise_lantern"):
+		_needs_new_raise_press = false
+		if _action == Action.RAISING:
+			_lower_lantern()
+	elif _action == Action.RAISING:
+		_keep_raising(delta)
+	elif _can_raise():
+		_action = Action.RAISING
+		_raise_seconds = 0.0
+		_raise_height = global_position.y
+		if pose:
+			pose.begin_lift()
+
+func _can_raise() -> bool:
+	return _action == Action.NONE and not _needs_new_raise_press and is_on_floor() and lantern and lantern.state == Lantern.State.CARRIED
+
+func _keep_raising(delta: float) -> void:
+	_raise_seconds += delta
+	if global_position.y < _raise_height - FALL_NOTICED:
+		_lower_lantern()
+		_needs_new_raise_press = true
+	elif _raise_seconds >= raise_time:
+		lantern.raise(global_position)
+
+func _lower_lantern() -> void:
+	_action = Action.NONE
+	lantern.lower()
+
 func _begin_release() -> void:
-	_throw = Throw.RELEASING
+	_action = Action.RELEASING
 	_release_seconds = 0.0
 	_target = _throw_target()
 	_launch_velocity = lantern.launch_velocity(_target)
@@ -176,12 +211,14 @@ func _release(delta: float) -> void:
 		_stop_aiming()
 
 func _move_pose(delta: float) -> void:
-	match _throw:
-		Throw.AIMING:
+	match _action:
+		Action.AIMING:
 			pose.wind_up(_held_seconds, delta)
-		Throw.RELEASING:
+		Action.RELEASING:
 			pose.whip(_release_seconds, release_time, _launch_velocity * global_basis)
-		Throw.NONE:
+		Action.RAISING:
+			pose.lift(_raise_seconds, raise_time, delta)
+		Action.NONE:
 			pose.settle(delta)
 	_place_hand()
 
@@ -189,14 +226,17 @@ func _place_hand() -> void:
 	lantern.hand_offset = pose.hand
 	lantern.hand_tilt = pose.hand_tilt
 
-func _cancel_throw() -> void:
+func _cancel_action() -> void:
 	_stop_aiming()
-	if lantern and pose:
-		pose.reset()
-		_place_hand()
+	_needs_new_raise_press = true
+	if lantern:
+		lantern.lower()
+		if pose:
+			pose.reset()
+			_place_hand()
 
 func _stop_aiming() -> void:
-	_throw = Throw.NONE
+	_action = Action.NONE
 	if landing_marker:
 		landing_marker.hide()
 

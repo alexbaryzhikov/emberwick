@@ -13,6 +13,9 @@ const STRAIN_IN_SECONDS := 0.15
 @export var tremble_hand := 0.05
 @export var tremble_rate := 11.0
 @export_range(0, 60, 1, "radians_as_degrees") var release_lean := deg_to_rad(12)
+@export_range(0, 60, 1, "radians_as_degrees") var raised_lean := deg_to_rad(8)
+@export var raised_hand := Vector3(0.1, 1.45, 0.0)
+@export_range(0, 60, 1, "radians_as_degrees") var lift_bend := deg_to_rad(12)
 @export var spring_stiffness := 320.0
 @export var spring_damping := 22.0
 @export_range(0, 720, 1, "radians_as_degrees") var catch_lean_speed := deg_to_rad(200)
@@ -43,6 +46,9 @@ func begin_windup() -> void:
 func begin_release() -> void:
 	_remember()
 
+func begin_lift() -> void:
+	_remember()
+
 func wind_up(held_seconds: float, delta: float) -> void:
 	_space_behind = lerpf(_space_behind, _measure_space_behind(), 1.0 - exp(-SPACE_RATE * delta))
 	var draw := smoothstep(0.0, 1.0, held_seconds / Lantern.FULL_THROW_SECONDS)
@@ -60,10 +66,27 @@ func whip(seconds: float, release_time: float, launch_velocity: Vector3) -> void
 	hand = _from_hand.bezier_interpolate(_from_hand, Lantern.RELEASE_OFFSET - launch_velocity * release_time / 3.0, Lantern.RELEASE_OFFSET, progress)
 	hand_tilt = lerpf(_from_tilt, 0.0, progress * progress)
 
+func lift(seconds: float, raise_time: float, delta: float) -> void:
+	if seconds >= raise_time:
+		_spring_to(raised_lean, raised_hand, delta)
+		return
+	var progress := seconds / raise_time
+	var draw := progress * progress * (2.0 - progress)
+	var draw_speed := progress * (4.0 - 3.0 * progress) / raise_time
+	rotation.x = lerpf(_from_lean, raised_lean, draw) - lift_bend * sin(PI * progress)
+	_lean_speed = (raised_lean - _from_lean) * draw_speed - lift_bend * PI * cos(PI * progress) / raise_time
+	hand = _from_hand.lerp(raised_hand, draw)
+	_hand_speed = (raised_hand - _from_hand) * draw_speed
+	hand_tilt = lerpf(_from_tilt, 0.0, draw)
+	_tilt_speed = 0.0
+
 func settle(delta: float) -> void:
-	_lean_speed -= (spring_stiffness * rotation.x + spring_damping * _lean_speed) * delta
+	_spring_to(0.0, Lantern.CARRY_OFFSET, delta)
+
+func _spring_to(lean: float, place: Vector3, delta: float) -> void:
+	_lean_speed -= (spring_stiffness * (rotation.x - lean) + spring_damping * _lean_speed) * delta
 	rotation.x += _lean_speed * delta
-	_hand_speed -= (spring_stiffness * (hand - Lantern.CARRY_OFFSET) + spring_damping * _hand_speed) * delta
+	_hand_speed -= (spring_stiffness * (hand - place) + spring_damping * _hand_speed) * delta
 	hand += _hand_speed * delta
 	_tilt_speed -= (spring_stiffness * hand_tilt + spring_damping * _tilt_speed) * delta
 	hand_tilt += _tilt_speed * delta
