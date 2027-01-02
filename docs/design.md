@@ -37,7 +37,7 @@ While the controls are being tuned, every room has a turn speed slider in the bo
 
 The controls follow the hero, not the screen: forwards is always where he faces. He backs up without turning around, slower than he walks. Turning is at full speed the moment it's pressed and stops the moment it's released. He can turn while standing still or walking. The camera never turns with him.
 
-The lantern flies in the direction the hero faces. Holding the button shows where it will land. While it's held, the hero stands still, and left and right turn him more slowly for a precise aim.
+The lantern flies in the direction the hero faces. Holding the button shows where it will land. While it's held, the hero stands still, and left and right turn him a little more slowly for a precise aim.
 
 The longer the button is held, the further he leans back and the higher he draws the lantern up behind him. At full strength, after 0.8 seconds, he trembles with the strain. Letting go whips the lantern out of his hand within a tenth of a second, towards the spot that was marked at that moment. He follows through and straightens up, and can already walk again. Pressing again before the lantern lands does nothing.
 

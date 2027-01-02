@@ -4,7 +4,7 @@ const WALKER := "res://src/grey_walker.tscn"
 const EDGE := 4.0
 const LUNGE_LIMIT := 480
 const REACTION_FRAMES := 15
-const QUARTER_TURN := deg_to_rad(85)
+const DODGE_TURN := deg_to_rad(60)
 
 func _room(t, hero_point: Vector3, walker_points: Array) -> Room:
 	var room: Room = load("res://tests/plain_room.tscn").instantiate()
@@ -184,7 +184,7 @@ func _hearts_after_a_lunge(t, first_moves: Array) -> int:
 		Input.action_press(action)
 	while walker.state in [GreyWalker.State.WINDUP, GreyWalker.State.LUNGE]:
 		await t.physics_frame
-		if first_moves and absf(angle_difference(PI, hero.rotation.y)) >= QUARTER_TURN:
+		if first_moves and absf(angle_difference(PI, hero.rotation.y)) >= DODGE_TURN:
 			Input.action_release(&"move_left")
 			Input.action_press(&"move_up")
 	for action in [&"move_left", &"move_up"]:

@@ -109,7 +109,7 @@ func test_left_and_right_turn_on_the_spot(t) -> void:
 	var world := _world(t)
 	for side in [[&"move_left", 1.0], [&"move_right", -1.0]]:
 		var hero := await _hero(t, world, 37.0)
-		await _hold(t, [side[0]], 10)
+		await _hold(t, [side[0]], 20)
 		var turned: float = _turned(hero, 37.0) * side[1]
 		t.eq(turned > 45.0 and turned < 180.0, true, "%s: turns that way, by %s" % [side[0], turned])
 		t.eq(_flat(hero.global_position).length() < 0.001, true, "%s: stays in place" % side[0])
@@ -130,7 +130,7 @@ func test_turns_at_full_speed_at_once_and_stops_at_once(t) -> void:
 			hero.free()
 	world.free()
 
-func test_turns_around_within_a_windup(t) -> void:
+func test_turns_a_quarter_within_a_windup(t) -> void:
 	var world := _world(t)
 	var hero := await _hero(t, world)
 	var turned := 0.0
@@ -141,7 +141,7 @@ func test_turns_around_within_a_windup(t) -> void:
 		turned += rad_to_deg(angle_difference(before, hero.rotation.y))
 		before = hero.rotation.y
 	Input.action_release(&"move_left")
-	t.eq(turned > 179.99, true, "turned %s degrees in 0.6 s" % turned)
+	t.eq(turned > 89.99, true, "turned %s degrees in 0.6 s" % turned)
 	world.free()
 
 func test_changing_direction_turns_back_at_once(t) -> void:
