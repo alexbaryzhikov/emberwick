@@ -3,6 +3,7 @@ extends RefCounted
 const MOVES: Array[StringName] = [&"move_left", &"move_right", &"move_up", &"move_down"]
 const TAP_FRAMES := 4
 const DODGE_FRAMES := 36
+const THROW_FRAMES := 60
 const ODD_ANGLES := [0.0, 23.0, 37.0, 101.0, -58.0, -163.0]
 
 func _world(t) -> Node3D:
@@ -200,7 +201,7 @@ func test_aiming_turns_slowly_and_stands_still(t) -> void:
 		t.eq(_flat(hero.global_position).length() < 0.001, true, "%s and right: still stands still" % walking)
 		var heading := -hero.global_basis.z
 		Input.action_release(&"throw")
-		await _wait(t, 40)
+		await _wait(t, THROW_FRAMES)
 		t.eq(hero.lantern.state, Lantern.State.LANDED, "%s: thrown" % walking)
 		t.eq(_flat(hero.lantern.global_position).normalized().dot(heading) > 0.9999, true, "%s: lands where he faces" % walking)
 		hero.lantern.free()

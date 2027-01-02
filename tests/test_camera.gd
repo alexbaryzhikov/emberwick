@@ -3,6 +3,7 @@ extends RefCounted
 const SCREEN := Vector2i(1920, 1080)
 const MARGIN := 40.0
 const FULL_THROW_FRAMES := 52
+const RELEASE_FRAMES := 6
 const SETTLE_FRAMES := 30
 
 func _load_room(t) -> Room:
@@ -20,6 +21,9 @@ func _wait(t, frames: int) -> void:
 func _in_view(camera: Camera3D, point: Vector3) -> bool:
 	return Rect2(Vector2.ZERO, SCREEN).grow(-MARGIN).has_point(camera.unproject_position(point))
 
+func _count_out_of_view(hero: Player) -> int:
+	return [hero.lantern.global_position, hero.landing_marker.global_position, hero.global_position].filter(func(point): return not _in_view(hero.camera, point)).size()
+
 func _check_full_throw(t, room: Room, screen_angle: int) -> void:
 	room.restart()
 	var hero: Player = room.get_node("Hero")
@@ -31,10 +35,17 @@ func _check_full_throw(t, room: Room, screen_angle: int) -> void:
 	t.eq(hero.landing_marker.visible, true, "%s degrees: aiming" % screen_angle)
 	t.eq(_in_view(hero.camera, hero.landing_marker.global_position), true, "%s degrees: marker in view" % screen_angle)
 	Input.action_release("throw")
-	await _wait(t, 2)
+	var out_of_view := 0
+	for i in RELEASE_FRAMES:
+		await t.physics_frame
+		out_of_view += _count_out_of_view(hero)
 	while hero.lantern.state == Lantern.State.FLYING:
 		await t.physics_frame
-	await _wait(t, SETTLE_FRAMES)
+		out_of_view += _count_out_of_view(hero)
+	for i in SETTLE_FRAMES:
+		await t.physics_frame
+		out_of_view += _count_out_of_view(hero)
+	t.eq(out_of_view, 0, "%s degrees: lantern, marker and hero in view all the way" % screen_angle)
 	t.eq(hero.lantern.state, Lantern.State.LANDED, "%s degrees: landed" % screen_angle)
 	t.eq(hero.lantern.global_position.distance_to(hero.global_position) > 7.9, true, "%s degrees: full strength" % screen_angle)
 	t.eq(_in_view(hero.camera, hero.lantern.global_position), true, "%s degrees: lantern in view" % screen_angle)

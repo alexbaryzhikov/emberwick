@@ -162,7 +162,7 @@ func test_waiting_object_never_flashes_when_the_light_moves(t) -> void:
 	await _wait(t, 2)
 	lantern.throw_to(Vector3(0, 0, 8))
 	var undrawn := true
-	for i in 40:
+	for i in 60:
 		await t.process_frame
 		undrawn = undrawn and _drawn_reach(rubble) >= _farthest_corner(rubble, size, light.position)
 	t.eq(lantern.state, Lantern.State.LANDED, "landed")

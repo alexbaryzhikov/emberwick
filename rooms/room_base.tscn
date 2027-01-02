@@ -3,6 +3,7 @@
 [ext_resource type="Script" uid="uid://c5nqbcm7ywava" path="res://src/room.gd" id="1_room"]
 [ext_resource type="Script" uid="uid://cq2p2xh8upj0m" path="res://src/player.gd" id="2_player"]
 [ext_resource type="Script" uid="uid://ck3dd5ywhmhh6" path="res://src/lantern.gd" id="3_lantern"]
+[ext_resource type="Script" uid="uid://dj0cvs6f5naha" path="res://src/hero_pose.gd" id="4_pose"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_hero"]
 radius = 0.35
@@ -71,27 +72,31 @@ transform = Transform3D(-0.70710677, 0.45451945, -0.5416752, 0, 0.76604444, 0.64
 current = true
 fov = 30.0
 
-[node name="Hero" type="CharacterBody3D" parent="." unique_id=688891984 node_paths=PackedStringArray("lantern", "camera", "landing_marker", "hurt_flash")]
+[node name="Hero" type="CharacterBody3D" parent="." unique_id=688891984 node_paths=PackedStringArray("lantern", "pose", "camera", "landing_marker", "hurt_flash")]
 collision_layer = 2
 script = ExtResource("2_player")
 lantern = NodePath("../Lantern")
+pose = NodePath("Pose")
 camera = NodePath("../Camera")
 landing_marker = NodePath("LandingMarker")
-hurt_flash = NodePath("HurtFlash")
+hurt_flash = NodePath("Pose/HurtFlash")
 
 [node name="Collision" type="CollisionShape3D" parent="Hero" unique_id=2140962491]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0)
 shape = SubResource("CapsuleShape3D_hero")
 
-[node name="Body" type="MeshInstance3D" parent="Hero" unique_id=507690113]
+[node name="Pose" type="Node3D" parent="Hero"]
+script = ExtResource("4_pose")
+
+[node name="Body" type="MeshInstance3D" parent="Hero/Pose" unique_id=507690113]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0)
 mesh = SubResource("CapsuleMesh_hero")
 
-[node name="Nose" type="MeshInstance3D" parent="Hero" unique_id=499661666]
+[node name="Nose" type="MeshInstance3D" parent="Hero/Pose" unique_id=499661666]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.85, -0.4)
 mesh = SubResource("BoxMesh_nose")
 
-[node name="HurtFlash" type="MeshInstance3D" parent="Hero"]
+[node name="HurtFlash" type="MeshInstance3D" parent="Hero/Pose"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0)
 visible = false
 cast_shadow = 0
@@ -104,9 +109,10 @@ material_override = SubResource("StandardMaterial3D_marker")
 cast_shadow = 0
 mesh = SubResource("TorusMesh_marker")
 
-[node name="Lantern" type="Node3D" parent="." unique_id=1427694670 node_paths=PackedStringArray("holder")]
+[node name="Lantern" type="Node3D" parent="." unique_id=1427694670 node_paths=PackedStringArray("holder", "mesh")]
 script = ExtResource("3_lantern")
 holder = NodePath("../Hero")
+mesh = NodePath("Mesh")
 
 [node name="Mesh" type="MeshInstance3D" parent="Lantern" unique_id=1180329985]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2, 0)

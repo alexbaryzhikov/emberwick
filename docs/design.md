@@ -33,13 +33,16 @@ The controls follow the hero, not the screen: forwards is always where he faces.
 
 The lantern flies in the direction the hero faces. Holding the button shows where it will land. While it's held, the hero stands still, and left and right turn him more slowly for a precise aim.
 
+The longer the button is held, the further he leans back and the higher he draws the lantern up behind him. At full strength, after 0.8 seconds, he trembles with the strain. Letting go whips the lantern out of his hand within a tenth of a second, towards the spot that was marked at that moment. He follows through and straightens up, and can already walk again. Pressing again before the lantern lands does nothing.
+
 ## The lantern
 
 1. **Carried, it only glows.** Nothing changes around you.
 2. **Landed, it remembers.** Within 4 m, the world is as it used to be.
-3. **Recall always works**, from anywhere, so you can't get stuck.
-4. It can't pass through solid objects. If it lands over a drop, it returns to your hand.
+3. **Recall always works**, from anywhere, so you can't get stuck. It starts slowly, speeds up into the hand, and the hero gives a little as he catches it.
+4. It can't pass through solid objects. Over a drop, it turns around in the air above the marked spot and returns to your hand.
 5. **It settles into resting spots.** Landing within 1 m of a marked spot, such as the top of a pillar, snaps it to the centre. Puzzles that need exact placement use these.
+6. **It has weight.** It's thrown overhand and falls under constant gravity, so farther throws leave faster and take longer. The light comes on at first contact, exactly where the marker was. The small bounce after that is only for show.
 
 Everything in the world is one of three kinds:
 

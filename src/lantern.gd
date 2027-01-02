@@ -11,6 +11,12 @@ class Landing:
 	var surface: Vector3
 	var has_ground: bool
 
+class Flight:
+	var start: Vector3
+	var end: Vector3
+	var velocity: Vector3
+	var seconds: float
+
 const LIGHT_RADIUS := 4.0
 const LIGHT_SWEEP_SECONDS := 0.25
 const MIN_THROW := 2.0
@@ -21,12 +27,18 @@ const WALL_CLEARANCE := 0.25
 const MAX_DROP := 3.0
 const HAND_HEIGHT := 0.8
 const CARRY_OFFSET := Vector3(0.45, 0.45, -0.2)
+const RELEASE_OFFSET := Vector3(0, 1.3, 0)
+const MIN_FALL := 0.1
+const MIN_BOUNCE_SPEED := 0.5
 const WORLD_LAYER := 1
 
-@export var flight_time := 0.5
-@export var recall_time := 0.35
-@export var arc_height := 1.2
+@export var throw_gravity := 26.0
+@export_range(0, 80, 1, "radians_as_degrees") var launch_angle := deg_to_rad(30)
+@export_range(0, 3) var tumble_turns := 1
+@export_range(0, 1) var bounciness := 0.3
+@export var recall_acceleration := 120.0
 @export var holder: Node3D
+@export var mesh: Node3D
 
 var state := State.CARRIED
 var light: LightField
@@ -35,9 +47,18 @@ var shown_radius: float:
 		shown_radius = value
 		RenderingServer.global_shader_parameter_set(&"light_radius", value)
 
+var hand_offset := CARRY_OFFSET
+var hand_tilt := 0.0
+
 var _elapsed: float
 var _start: Vector3
 var _landing: Landing
+var _flight: Flight
+var _recall_seconds: float
+var _bounce_height := 0.0
+var _bounce_speed := 0.0
+
+@onready var _mesh_rest := mesh.position if mesh else Vector3.ZERO
 
 func _ready() -> void:
 	shown_radius = 0.0
@@ -68,20 +89,27 @@ func throw_to(target: Vector3) -> bool:
 	if state != State.CARRIED:
 		return false
 	_landing = find_landing(target)
-	_begin_travel(State.FLYING, _carry_position())
+	_flight = _plan_flight(_landing)
+	state = State.FLYING
+	_elapsed = 0.0
 	return true
+
+func launch_velocity(target: Vector3) -> Vector3:
+	return _plan_flight(find_landing(target)).velocity
 
 func recall() -> bool:
 	if state != State.LANDED:
 		return false
 	light.radius = 0.0
-	_begin_travel(State.RETURNING, global_position)
+	_begin_return()
 	return true
 
 func reset_to_start() -> void:
 	state = State.CARRIED
 	light.radius = 0.0
 	shown_radius = 0.0
+	hand_offset = CARRY_OFFSET
+	hand_tilt = 0.0
 	follow_teleport()
 
 func follow_teleport() -> void:
@@ -98,42 +126,82 @@ func _physics_process(delta: float) -> void:
 			_follow_hand()
 		State.FLYING:
 			_fly()
+		State.LANDED:
+			_bounce(delta)
 		State.RETURNING:
 			_return()
 
-func _begin_travel(travel_state: State, from: Vector3) -> void:
-	state = travel_state
-	_start = from
-	_elapsed = 0.0
+func _plan_flight(landing: Landing) -> Flight:
+	var flight := Flight.new()
+	flight.start = holder.to_global(RELEASE_OFFSET)
+	flight.end = landing.point if landing.has_ground else landing.point + Vector3.UP * HAND_HEIGHT
+	var path := flight.end - flight.start
+	var fall := (path * Vector3(1, 0, 1)).length() * tan(launch_angle) - path.y
+	flight.seconds = sqrt(2.0 * maxf(fall, MIN_FALL) / throw_gravity)
+	flight.velocity = path / flight.seconds + Vector3.UP * throw_gravity * flight.seconds / 2.0
+	return flight
 
 func _fly() -> void:
-	var progress := minf(_elapsed / flight_time, 1.0)
-	var arc := arc_height * 4.0 * progress * (1.0 - progress)
-	global_position = _start.lerp(_landing.point, progress) + Vector3.UP * arc
-	if progress < 1.0:
+	if _elapsed < _flight.seconds:
+		global_position = _flight.start + _flight.velocity * _elapsed + Vector3.DOWN * throw_gravity * _elapsed * _elapsed / 2.0
+		_tumble(_elapsed / _flight.seconds)
 		return
-	if not _landing.has_ground:
-		_begin_travel(State.RETURNING, global_position)
-		return
+	global_position = _flight.end
+	_draw(0.0, Basis.IDENTITY)
+	if _landing.has_ground:
+		_land()
+	else:
+		_begin_return()
+
+func _land() -> void:
 	state = State.LANDED
 	light.position = _landing.point
 	RenderingServer.global_shader_parameter_set(&"light_pos", light.position)
 	light.radius = LIGHT_RADIUS
+	_bounce_height = 0.0
+	_bounce_speed = (throw_gravity * _flight.seconds - _flight.velocity.y) * bounciness
 	landed.emit()
 
+func _tumble(progress: float) -> void:
+	var axis := Vector3.UP.cross(_flight.velocity).normalized()
+	if axis.is_normalized():
+		_draw(0.0, Basis(axis, TAU * tumble_turns * (1.0 - pow(1.0 - progress, 2.0))))
+
+func _bounce(delta: float) -> void:
+	_bounce_speed -= throw_gravity * delta
+	_bounce_height += _bounce_speed * delta
+	if _bounce_height <= 0.0:
+		_bounce_height = 0.0
+		_bounce_speed = -_bounce_speed * bounciness if -_bounce_speed * bounciness > MIN_BOUNCE_SPEED else 0.0
+	_draw(_bounce_height, Basis.IDENTITY)
+
+func _draw(height: float, turned: Basis) -> void:
+	if mesh:
+		mesh.position = _mesh_rest + Vector3.UP * height
+		mesh.basis = turned
+
+func _begin_return() -> void:
+	state = State.RETURNING
+	_start = global_position
+	_elapsed = 0.0
+	_recall_seconds = sqrt(2.0 * _start.distance_to(_carry_position()) / recall_acceleration)
+	_draw(0.0, Basis.IDENTITY)
+
 func _return() -> void:
-	var progress := minf(_elapsed / recall_time, 1.0)
-	global_position = _start.lerp(_carry_position(), progress)
-	if progress == 1.0:
-		state = State.CARRIED
-		returned.emit()
+	if _elapsed < _recall_seconds:
+		global_position = _start.lerp(_carry_position(), pow(_elapsed / _recall_seconds, 2.0))
+		return
+	state = State.CARRIED
+	_follow_hand()
+	returned.emit()
 
 func _follow_hand() -> void:
 	if holder:
 		global_position = _carry_position()
+		_draw(0.0, Basis(holder.global_basis.x, hand_tilt))
 
 func _carry_position() -> Vector3:
-	return holder.to_global(CARRY_OFFSET)
+	return holder.to_global(hand_offset)
 
 func _throw_origin() -> Vector3:
 	return holder.global_position + Vector3.UP * HAND_HEIGHT

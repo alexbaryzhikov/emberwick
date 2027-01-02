@@ -15,6 +15,7 @@ const GATE_FRONT := 6.65
 const FACING_DEGREES := 1.0
 const WALKING_DEGREES := 20.0
 const TURN_LIMIT := 120
+const RELEASE_FRAMES := 6
 const SETTLE_FRAMES := 20
 const PUSH_FRAMES := 60
 const WALK_LIMIT := 300
@@ -78,7 +79,7 @@ func _press_throw(t, hero: Player, frames: int) -> void:
 	Input.action_press(&"throw")
 	await _wait(t, frames)
 	Input.action_release(&"throw")
-	await _wait(t, 2)
+	await _wait(t, RELEASE_FRAMES)
 	while hero.lantern.state in [Lantern.State.FLYING, Lantern.State.RETURNING]:
 		await t.physics_frame
 	await _wait(t, SETTLE_FRAMES)
