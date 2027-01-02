@@ -156,7 +156,7 @@ func test_crosses_the_bridge_with_one_small_turn(t) -> void:
 	room.light.radius = Lantern.LIGHT_RADIUS
 	await _wait(t, SETTLE_FRAMES)
 	Input.action_press(&"move_left")
-	await _wait(t, 1)
+	await _wait(t, 2)
 	await _stop(t)
 	var turned := _angle_to(hero, FORWARD)
 	t.eq(absf(turned) > 5.0 and absf(turned) < 12.0, true, "a small turn, %s degrees" % turned)

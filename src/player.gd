@@ -17,7 +17,7 @@ const COOL := Color("6fb3b0")
 
 @export var move_speed := 5.0
 @export var backward_speed := 2.5
-@export_range(0, 1440, 1, "radians_as_degrees") var move_turn_rate := deg_to_rad(540)
+@export_range(0, 1440, 1, "radians_as_degrees") var move_turn_rate := deg_to_rad(300)
 @export_range(0, 1440, 1, "radians_as_degrees") var aim_turn_rate := deg_to_rad(180)
 @export var camera_smoothing := 6.0
 @export_range(0, 1) var camera_lean := 0.35

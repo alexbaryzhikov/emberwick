@@ -141,7 +141,7 @@ func test_turns_around_within_a_windup(t) -> void:
 		turned += rad_to_deg(angle_difference(before, hero.rotation.y))
 		before = hero.rotation.y
 	Input.action_release(&"move_left")
-	t.eq(turned >= 180.0, true, "turned %s degrees in 0.6 s" % turned)
+	t.eq(turned > 179.99, true, "turned %s degrees in 0.6 s" % turned)
 	world.free()
 
 func test_changing_direction_turns_back_at_once(t) -> void:
@@ -240,5 +240,6 @@ func test_half_a_stick_is_slower(t) -> void:
 	t.eq(walked > 2.0 and walked < 3.0, true, "walks at half speed, %s m" % walked)
 	await _hold_stick(t, -0.6, 0.0, 30)
 	var turned := _turned(hero)
-	t.eq(turned > 120.0 and turned < 150.0, true, "turns at about half speed, %s" % turned)
+	var full := rad_to_deg(hero.move_turn_rate) * 30 / Engine.physics_ticks_per_second
+	t.eq(turned > 0.45 * full and turned < 0.55 * full, true, "turns at about half speed, %s of %s" % [turned, full])
 	world.free()
