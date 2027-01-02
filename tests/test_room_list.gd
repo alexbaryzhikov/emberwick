@@ -1,0 +1,157 @@
+extends RefCounted
+
+const PUZZLE := "res://rooms/harbour_puzzle.tscn"
+const FIGHT := "res://rooms/first_fight.tscn"
+const SCREEN := Rect2(0, 0, 1920, 1080)
+const ACTIONS: Array[StringName] = [&"list_up", &"list_down", &"throw", &"leave_room", &"restart_room"]
+
+func _open_list(t) -> RoomList:
+	RoomList.times.clear()
+	RoomList.last_room = ""
+	return await _open(t, RoomList.SCENE)
+
+func _open(t, path: String) -> Node:
+	var scene: Node = load(path).instantiate()
+	t.root.add_child(scene)
+	t.current_scene = scene
+	await _wait(t, 3)
+	return scene
+
+func _close(t) -> void:
+	for action in ACTIONS:
+		Input.action_release(action)
+	t.current_scene.free()
+
+func _wait(t, frames: int) -> void:
+	for i in frames:
+		await t.physics_frame
+
+func _tap(t, action: StringName) -> void:
+	Input.action_press(action)
+	await _wait(t, 2)
+	Input.action_release(action)
+	await _wait(t, 2)
+
+func _path(t) -> String:
+	return t.current_scene.scene_file_path if t.current_scene else ""
+
+func _has_event(action: StringName, type: Variant) -> bool:
+	return InputMap.action_get_events(action).any(func(event): return is_instance_of(event, type))
+
+func test_the_game_opens_on_the_list(t) -> void:
+	t.eq(ProjectSettings.get_setting("application/run/main_scene"), RoomList.SCENE, "main scene")
+	var list := await _open_list(t)
+	t.eq(list.selected_room(), PUZZLE, "starts on the first puzzle")
+	_close(t)
+
+func test_lists_every_room_once(t) -> void:
+	t.eq(RoomList.PUZZLES.values()[0], PUZZLE, "first puzzle")
+	t.eq(RoomList.FIGHTS.values()[0], FIGHT, "first fight")
+	var listed := RoomList.PUZZLES.values() + RoomList.FIGHTS.values()
+	var files := Array(DirAccess.get_files_at("res://rooms")).filter(func(file): return file.ends_with(".tscn") and file != "room_base.tscn")
+	var paths := files.map(func(file): return "res://rooms/" + file)
+	listed.sort()
+	paths.sort()
+	t.eq(listed, paths, "rooms on disk")
+	for path in listed:
+		var room := load(path).instantiate() as Room
+		t.eq(room != null and room.exit != null and room.result != null, true, "%s is a room with an exit" % path)
+		room.free()
+
+func test_up_and_down_go_through_all_rooms(t) -> void:
+	var list := await _open_list(t)
+	var rooms := RoomList.PUZZLES.values() + RoomList.FIGHTS.values()
+	for path in rooms:
+		t.eq(list.selected_room(), path, "going down")
+		await _tap(t, &"list_down")
+	t.eq(list.selected_room(), rooms[0], "down from the last is the first")
+	await _tap(t, &"list_up")
+	t.eq(list.selected_room(), rooms[-1], "up from the first is the last")
+	_close(t)
+
+func test_every_control_works_on_keyboard_and_gamepad(t) -> void:
+	for action in ACTIONS:
+		t.eq(InputMap.has_action(action), true, "%s exists" % action)
+		if InputMap.has_action(action):
+			t.eq(_has_event(action, InputEventKey), true, "%s on the keyboard" % action)
+			t.eq(_has_event(action, InputEventJoypadButton), true, "%s on a gamepad" % action)
+
+func test_everything_fits_on_the_screen(t) -> void:
+	var list := await _open_list(t)
+	var labels := list.find_children("*", "Label", true, false)
+	t.eq(labels.size() > 4, true, "%d texts" % labels.size())
+	for label: Label in labels:
+		t.eq(SCREEN.encloses(label.get_global_rect()), true, "'%s' is at %s" % [label.text, label.get_global_rect()])
+		t.eq(label.get_theme_font_size(&"font_size") >= 24, true, "'%s' is large enough" % label.text)
+	_close(t)
+
+func test_throw_starts_the_chosen_room_and_throws_nothing(t) -> void:
+	for held_frames in [0, 1, 40]:
+		var list := await _open_list(t)
+		while list.selected_room() != FIGHT:
+			await _tap(t, &"list_down")
+		Input.action_press(&"throw")
+		await _wait(t, held_frames)
+		if held_frames == 0:
+			Input.action_release(&"throw")
+		while _path(t) != FIGHT:
+			await t.physics_frame
+		var lantern: Lantern = t.current_scene.get_node("Lantern")
+		var marker: Node3D = t.current_scene.get_node("Hero/LandingMarker")
+		for i in 60:
+			if i == 30:
+				Input.action_release(&"throw")
+			await t.physics_frame
+			t.eq([lantern.state, marker.visible], [Lantern.State.CARRIED, false], "held %d frames, frame %d in the room" % [held_frames, i])
+		await _tap(t, &"throw")
+		await _wait(t, 10)
+		t.eq(lantern.state, Lantern.State.FLYING, "a new press throws")
+		_close(t)
+
+func test_leaving_a_room_starts_nothing(t) -> void:
+	for held_first in [true, false]:
+		await _open(t, FIGHT)
+		if held_first:
+			Input.action_press(&"throw")
+			await _wait(t, 10)
+		Input.action_press(&"leave_room")
+		Input.action_press(&"throw")
+		while _path(t) != RoomList.SCENE:
+			await t.physics_frame
+		for i in 40:
+			if i == 20:
+				Input.action_release(&"throw")
+				Input.action_release(&"leave_room")
+			await t.physics_frame
+			t.eq(_path(t), RoomList.SCENE, "stays in the list, frame %d" % i)
+		t.eq(t.current_scene.selected_room(), FIGHT, "the room is still chosen")
+		_close(t)
+
+func test_finishing_returns_to_the_list_with_the_time(t) -> void:
+	await _open_list(t)
+	await _tap(t, &"list_down")
+	t.current_scene.free()
+	var room: Room = await _open(t, FIGHT)
+	room.elapsed = 83.0
+	room._finish(null)
+	await _wait(t, 80)
+	t.eq([_path(t), room.result.visible, room.result.text], [FIGHT, true, "done\n1:23"], "shows the result for a moment")
+	await _wait(t, 20)
+	t.eq(_path(t), RoomList.SCENE, "then the list")
+	var list: RoomList = t.current_scene
+	t.eq(list.selected_room(), FIGHT, "the room is still chosen")
+	t.eq(list.shown_time(FIGHT), "1:23", "its time")
+	t.eq(list.shown_time(PUZZLE), "", "no time for the other")
+	_close(t)
+
+func test_restart_button_restarts_the_room(t) -> void:
+	var room: Room = await _open(t, PUZZLE)
+	var hero: Player = room.get_node("Hero")
+	var start := hero.global_position
+	hero.global_position += Vector3(0, 0, 2)
+	room.elapsed = 50.0
+	await _tap(t, &"restart_room")
+	t.eq(hero.global_position.distance_to(start) < 0.05, true, "hero is at the start")
+	t.eq(room.elapsed < 0.2, true, "time starts over")
+	t.eq(t.current_scene == room, true, "same room")
+	_close(t)

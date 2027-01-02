@@ -182,17 +182,3 @@ func test_restart_clears_the_result(t) -> void:
 	await _wait(t, 5)
 	t.eq([room.result.visible, room.result.text], [true, "done\n0:00"], "can finish again")
 	room.free()
-
-func test_exit_leads_to_the_fight(t) -> void:
-	var room := _load_room(t)
-	t.current_scene = room
-	await _wait(t, 5)
-	room.get_node("Hero").global_position = room.exit.global_position
-	await _wait(t, 80)
-	t.eq(t.current_scene == room and room.result.visible, true, "result stays for a moment")
-	await _wait(t, 20)
-	var fight: Room = t.current_scene
-	t.eq(fight.scene_file_path, "res://rooms/first_fight.tscn", "the fight follows")
-	t.eq(fight.elapsed < 0.5, true, "with its own time")
-	t.eq(fight.result.visible, false, "and no result yet")
-	fight.free()

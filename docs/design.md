@@ -28,6 +28,10 @@ The feeling to protect is Little Big Adventure's: approachable, a charismatic he
 | Turn left / right | A / D, or left / right arrows | Left stick left / right |
 | Throw (hold to aim farther) / recall | Space | A |
 | Talk, pick up, use | E | X |
+| Restart the room | R | Back |
+| Back to the room list | Esc | Start |
+
+The prototype opens on a list of test rooms. Up and down choose a room, and the throw button starts it.
 
 The controls follow the hero, not the screen: forwards is always where he faces. He backs up without turning around, slower than he walks. Turning starts gently and speeds up while it's held, so a tap corrects his direction by a few degrees and a longer press turns him right around. He can turn while standing still or walking. The camera never turns with him.
 

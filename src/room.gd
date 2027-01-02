@@ -6,7 +6,6 @@ const RESULT_SECONDS := 1.5
 @export var exit: Area3D
 @export var result: Label
 @export var gate: StaticBody3D
-@export_file("*.tscn") var next_room: String
 
 var light := LightField.new()
 var grids: Dictionary[int, WalkGrid]
@@ -34,12 +33,14 @@ func _ready() -> void:
 	_update_exit()
 
 func _physics_process(delta: float) -> void:
-	if not _finished:
+	if Input.is_action_just_pressed("restart_room"):
+		restart()
+	if _finished:
+		_finished_seconds += delta
+	else:
 		elapsed += delta
-		return
-	_finished_seconds += delta
-	if next_room and _finished_seconds >= RESULT_SECONDS and get_tree().current_scene == self:
-		get_tree().change_scene_to_file(next_room)
+	if Input.is_action_just_pressed("leave_room") or _finished_seconds >= RESULT_SECONDS:
+		_return_to_list()
 
 func restart() -> void:
 	propagate_call(&"reset_to_start")
@@ -63,6 +64,12 @@ func _finish(_hero: Node3D) -> void:
 	if _finished:
 		return
 	_finished = true
-	var seconds := int(elapsed)
-	result.text = "done\n%d:%02d" % [seconds / 60, seconds % 60]
+	RoomList.times[scene_file_path] = elapsed
+	result.text = "done\n" + RoomList.format_time(elapsed)
 	result.show()
+
+func _return_to_list() -> void:
+	if get_tree().current_scene != self:
+		return
+	RoomList.last_room = scene_file_path
+	get_tree().change_scene_to_file(RoomList.SCENE)

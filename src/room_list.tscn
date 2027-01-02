@@ -1,0 +1,51 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/room_list.gd" id="1_list"]
+
+[node name="RoomList" type="Control" node_paths=PackedStringArray("puzzle_rows", "fight_rows")]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("1_list")
+puzzle_rows = NodePath("Center/Page/PuzzleRows")
+fight_rows = NodePath("Center/Page/FightRows")
+
+[node name="Background" type="ColorRect" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.08627451, 0.12941177, 0.12156863, 1)
+
+[node name="Center" type="CenterContainer" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Page" type="VBoxContainer" parent="Center"]
+theme_override_constants/separation = 12
+
+[node name="Puzzles" type="Label" parent="Center/Page"]
+theme_override_colors/font_color = Color(0.43529412, 0.7019608, 0.6901961, 1)
+theme_override_font_sizes/font_size = 36
+text = "Puzzles"
+
+[node name="PuzzleRows" type="VBoxContainer" parent="Center/Page"]
+theme_override_constants/separation = 0
+
+[node name="Fights" type="Label" parent="Center/Page"]
+theme_override_colors/font_color = Color(0.43529412, 0.7019608, 0.6901961, 1)
+theme_override_font_sizes/font_size = 36
+text = "Fights"
+
+[node name="FightRows" type="VBoxContainer" parent="Center/Page"]
+theme_override_constants/separation = 0
+
+[node name="Gap" type="Control" parent="Center/Page"]
+custom_minimum_size = Vector2(0, 24)
+
+[node name="Controls" type="Label" parent="Center/Page"]
+theme_override_colors/font_color = Color(0.69803923, 0.76862746, 0.74509805, 1)
+theme_override_font_sizes/font_size = 26
+text = "W, A, S, D move. Hold Space to throw, press it again to recall. Space starts a room, R restarts it, Esc leaves it.
+Gamepad: left stick moves, A throws, recalls and starts a room, Back restarts it, Start leaves it."
