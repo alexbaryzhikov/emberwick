@@ -149,7 +149,7 @@ func test_lunge_reaches_into_light(t) -> void:
 	t.eq(room.light.contains(walker.global_position), false, "starts in the dark")
 	await _finish_lunge(t, walker)
 	t.eq(hero.hearts, 2, "one heart lost")
-	t.eq(_state_name(walker), "CALMED", "calmed where it ended")
+	t.eq(_state_name(walker), "REBOUND", "springs back after the hit")
 	room.free()
 
 func test_lunge_keeps_its_direction(t) -> void:
@@ -163,11 +163,11 @@ func test_lunge_keeps_its_direction(t) -> void:
 	t.eq(_state_name(walker), "LUNGE", "light does not stop it")
 	_darken(room)
 	await _finish_lunge(t, walker)
-	t.eq(walker.global_position.distance_to(Vector3(0, 0, -1)) < 0.05, true, "5 m straight ahead, at %s" % walker.global_position)
+	t.eq(walker.global_position.distance_to(Vector3(0, 0, 4.0 - walker.lunge_distance)) < 0.05, true, "straight ahead all the way, at %s" % walker.global_position)
 	t.eq(hero.hearts, 3, "missed")
 	t.eq(_state_name(walker), "RECOVER", "recovers in the dark")
-	await _wait(t, 55)
-	t.eq(_state_name(walker), "RECOVER", "for a second")
+	await _wait(t, int(walker.recovery_time * 60.0) - 5)
+	t.eq(_state_name(walker), "RECOVER", "for a while")
 	await _wait(t, 8)
 	t.eq(_state_name(walker) in ["CHASE", "WINDUP"], true, "then attacks again")
 	room.free()
@@ -264,10 +264,14 @@ func test_hits_from_two_walkers_both_count(t) -> void:
 	var room := _room(t, Vector3.ZERO, [Vector3(0, 0, 6), Vector3(0, 0, -6)])
 	_shine(room, Vector3(0.5, 0, 0))
 	var frames := 0
-	while _state_name(_walker(room)) != "CALMED" or _state_name(_walker(room, 2)) != "CALMED":
+	var hit := {}
+	while hit.size() < 2 and frames < LUNGE_LIMIT:
 		await t.physics_frame
 		frames += 1
-	t.eq(_hero(room).hearts, 1, "two hearts lost in %d frames" % frames)
+		for number in [1, 2]:
+			if _state_name(_walker(room, number)) == "REBOUND":
+				hit[number] = true
+	t.eq([hit.size(), _hero(room).hearts], [2, 1], "two hearts lost in %d frames" % frames)
 	room.free()
 
 func test_walkers_pass_each_other(t) -> void:
@@ -314,7 +318,9 @@ func test_body_shows_its_state(t) -> void:
 	t.eq(ring.visible, false, "no ring in the dark")
 	await _finish_lunge(t, walker)
 	_shine(room, walker.global_position)
-	await _wait(t, 92)
+	while walker.state != GreyWalker.State.CALMED:
+		await t.physics_frame
+	await _wait(t, 90)
 	t.eq(ring.visible, true, "ring in the light")
 	t.eq(absf(ring.get_instance_shader_parameter(&"filled") - 0.5) < 0.05, true, "half full after 1.5 s, %s" % ring.get_instance_shader_parameter(&"filled"))
 	room.free()

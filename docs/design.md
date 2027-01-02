@@ -67,9 +67,20 @@ Grey islanders are people the fog has turned to stone. You wake them; you don't 
 - In the light they stand still, harmless and confused. After **3 seconds** in the light, they wake for good.
 - They won't walk into the light. They circle its edge to get near you, so you have to land it on them.
 - A lunge that has already started still hurts, even inside the light. Standing beside the lantern isn't safe.
+- **The light only catches a lunging Grey if it lands on it.** After a hit, or a miss that ends in light it wasn't caught by, the Grey springs back to where the lunge began. Waiting beside the lantern for them to lunge into it doesn't work.
 - While the lantern is out you have nothing to defend yourself with. With two Greys, you wake one while dodging the other.
+- They come from different sides, so one throw rarely catches two. They take turns: a new attack starts at most every 1.1 seconds, by whichever has waited longest, and never during the second of grace after a hit.
 - The hero has **3 hearts**. Losing all of them restarts the current room at once.
-- Two enemy types: the **Walker** (slow, lunges) and the **Thrower** (keeps its distance, throws stones).
+- Two enemy types: the **Walker** (as fast as the hero, lunges) and the **Thrower** (keeps its distance, throws stones).
+
+**The Walker keeps up with a running hero** and doesn't waste a lunge on one who is out of reach. It lunges at where the hero is heading, so the way out is to change direction when it winds up. Within its reach, running on in the same direction or backing away gets him hit.
+
+Every lunge can be dodged:
+- The Walker leans back and its whole body turns pale before it lunges. It settles on a direction a quarter of a second into that.
+- From the first sign to the touch takes about 0.8 seconds or more, however close it is, and 0.2 seconds more if a wall blocks the hero's way to either side.
+- It never starts to wind up off screen.
+
+The first fight is 20 × 20 m, and the light covers about an eighth of it.
 
 ## Story (proposal)
 

@@ -9,6 +9,7 @@ const RESULT_SECONDS := 1.5
 @export_file("*.tscn") var next_room: String
 
 var light := LightField.new()
+var grids: Dictionary[int, WalkGrid]
 var elapsed := 0.0
 
 var _finished := false
@@ -21,6 +22,8 @@ func _ready() -> void:
 	for node in find_children("*", "", true, false):
 		if "light" in node:
 			node.light = light
+		if "grids" in node:
+			node.grids = grids
 		if node is Player:
 			node.defeated.connect(restart, CONNECT_DEFERRED)
 		if node is GreyWalker:

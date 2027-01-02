@@ -7,6 +7,7 @@ class ErrorCounter extends Logger:
 			count += 1
 
 const FRAME_LIMIT := 1200
+const SCREEN := Vector2i(1920, 1080)
 var failures := 0
 var checks := 0
 var finished := false
@@ -25,6 +26,8 @@ func _run(suite: Object, method: String) -> void:
 
 func _initialize() -> void:
 	OS.add_logger(errors)
+	await process_frame
+	root.size = SCREEN
 	var count := 0
 	for file in DirAccess.get_files_at("res://tests"):
 		if not (file.begins_with("test_") and file.ends_with(".gd")):

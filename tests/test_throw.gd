@@ -207,12 +207,14 @@ func _check_arcs(t, room: Room, spots: Array, holds: Array) -> void:
 func test_fight_throws_clear_everything(t) -> void:
 	var room := await _load_room(t, "res://rooms/first_fight.tscn")
 	await _check_arcs(t, room, [
-		[Vector3(-4.5, 0, -5), 90.0],
-		[Vector3(-4.5, 0, 0), 70.0],
-		[Vector3(-2.8, 0, -4.5), 180.0],
-		[Vector3(-2.8, 0, -3.45), 180.0],
-		[Vector3(0, 0, 3), 180.0],
-		[Vector3(-4, 0, 4), 180.0],
+		[Vector3(-7.5, 0, -8), 90.0],
+		[Vector3(-7.5, 0, 0), 70.0],
+		[Vector3(-4, 0, -5), 180.0],
+		[Vector3(-4, 0, -3.95), 180.0],
+		[Vector3(0, 0, 6), 180.0],
+		[Vector3(-7, 0, 7), 180.0],
+		[Vector3(-6, 0, 0.5), 180.0],
+		[Vector3(4, 0, -0.5), 270.0],
 	], [0.1, 0.25, 0.8])
 	_free_room(room)
 

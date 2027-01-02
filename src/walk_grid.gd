@@ -4,52 +4,81 @@ extends RefCounted
 const CELL := 0.5
 const SAMPLE := 0.2
 const LIGHT_MARGIN := 0.15
-const MAX_CELLS := 4000
+const MAX_CELLS := 8000
+const NO_AREA := -1
 const ABOVE_GROUND := Vector3(0, 0.05, 0)
 const SIDES: Array[Vector2i] = [Vector2i.RIGHT, Vector2i.LEFT, Vector2i.DOWN, Vector2i.UP]
 
 var _origin: Vector3
 var _ground: Dictionary[Vector2i, bool]
-var _open: Dictionary[Vector2i, bool]
+var _areas: Dictionary[Vector2i, int]
 var _paths := AStarGrid2D.new()
+var _seen_light := Vector4.INF
 
 func survey(walker: CollisionObject3D, shape: CollisionShape3D) -> void:
-	_origin = walker.global_position
-	_ground = _flood(Vector2i.ZERO, _has_room_for.bind(walker, shape, shape.global_position - _origin))
-	var region := Rect2i()
+	_origin = Vector3(0, walker.global_position.y, 0)
+	var start := _to_cell(walker.global_position)
+	if _ground.has(start):
+		return
+	var has_room := _has_room_for.bind(walker, shape, shape.global_position - walker.global_position)
+	_ground.merge(_flood(start, has_room))
+	var region := Rect2i(start, Vector2i.ZERO)
 	for cell in _ground:
 		region = region.expand(cell)
 	_paths.region = region.grow(1)
 	_paths.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
 	_paths.update()
+	_seen_light = Vector4.INF
 
-func refresh(light: LightField, from: Vector3) -> void:
-	var is_dark := func(cell: Vector2i) -> bool: return _ground.has(cell) and not _is_near_light(light, to_point(cell))
-	var dark: Array[Vector2i] = _ground.keys().filter(is_dark)
-	_open = {}
-	_paths.fill_solid_region(_paths.region, true)
-	if dark.is_empty():
+func refresh(light: LightField) -> void:
+	var shining := Vector4(light.position.x, light.position.y, light.position.z, light.radius)
+	if shining == _seen_light:
 		return
-	_open = _flood(_nearest(dark, from), is_dark)
-	for cell in _open:
-		_paths.set_point_solid(cell, false)
+	_seen_light = shining
+	var dark: Dictionary[Vector2i, bool] = {}
+	_areas = {}
+	_paths.fill_solid_region(_paths.region, true)
+	for cell in _ground:
+		if not _is_near_light(light, to_point(cell)):
+			dark[cell] = true
+			_paths.set_point_solid(cell, false)
+	var is_dark := func(cell: Vector2i) -> bool: return dark.has(cell)
+	var area := 0
+	for cell in dark:
+		if not _areas.has(cell):
+			for found in _flood(cell, is_dark):
+				_areas[found] = area
+			area += 1
 
-func points_by_distance(center: Vector3, reach: float) -> Array[Vector3]:
+func area_at(point: Vector3) -> int:
+	return _areas.get(_nearest_open(point), NO_AREA)
+
+func is_open(point: Vector3, area: int) -> bool:
+	return area != NO_AREA and _areas.get(_to_cell(point), NO_AREA) == area
+
+func snap(point: Vector3) -> Vector3:
+	return to_point(_to_cell(point))
+
+func points_by_distance(center: Vector3, reach: float, area: int) -> Array[Vector3]:
 	var points: Array[Vector3] = []
-	for cell in _open:
-		var point := to_point(cell)
-		if point.distance_to(center) <= reach:
-			points.append(point)
+	var middle := _to_cell(center)
+	var span := ceili(reach / CELL)
+	for x in range(middle.x - span, middle.x + span + 1):
+		for y in range(middle.y - span, middle.y + span + 1):
+			var point := to_point(Vector2i(x, y))
+			if point.distance_to(center) <= reach and is_open(point, area):
+				points.append(point)
 	points.sort_custom(func(a: Vector3, b: Vector3) -> bool: return a.distance_squared_to(center) < b.distance_squared_to(center))
 	return points
 
-func nearest_point(point: Vector3) -> Vector3:
-	return point if _open.is_empty() else to_point(_nearest(_open.keys(), point))
+func nearest_point(point: Vector3, area: int) -> Vector3:
+	return point if area == NO_AREA else to_point(_nearest_open(point, area))
 
 func next_turn(from: Vector3, goal: Vector3) -> Vector3:
-	if _open.is_empty():
+	var start := _nearest_open(from)
+	if not _areas.has(start):
 		return from
-	var path := _paths.get_id_path(_nearest(_open.keys(), from), _to_cell(goal))
+	var path := _paths.get_id_path(start, _to_cell(goal))
 	for i in range(path.size() - 1, 0, -1):
 		var turn := to_point(path[i])
 		if _is_straight(from, turn):
@@ -63,23 +92,38 @@ func _to_cell(point: Vector3) -> Vector2i:
 	var offset := (point - _origin) / CELL
 	return Vector2i(roundi(offset.x), roundi(offset.z))
 
-func _nearest(cells: Array[Vector2i], point: Vector3) -> Vector2i:
-	var own := _to_cell(point)
-	var nearest := cells[0]
+func _nearest_open(point: Vector3, area := NO_AREA) -> Vector2i:
+	var region := _paths.region
+	var own := _to_cell(point).clamp(region.position, region.end - Vector2i.ONE)
+	var nearest := own
 	var nearest_distance := INF
-	for cell in cells:
-		if cell == own:
-			return own
-		var distance := to_point(cell).distance_squared_to(point)
-		if distance < nearest_distance:
-			nearest = cell
-			nearest_distance = distance
+	var farthest := maxi(region.size.x, region.size.y)
+	var ring := 0
+	while ring <= farthest and ring * CELL <= nearest_distance + CELL:
+		for cell in _ring_of_cells(own, ring):
+			if _areas.has(cell) and (area == NO_AREA or _areas[cell] == area):
+				var distance := to_point(cell).distance_to(point)
+				if distance < nearest_distance:
+					nearest = cell
+					nearest_distance = distance
+		ring += 1
 	return nearest
+
+func _ring_of_cells(center: Vector2i, ring: int) -> Array[Vector2i]:
+	if ring == 0:
+		return [center]
+	var cells: Array[Vector2i] = []
+	for i in range(-ring, ring):
+		cells.append(center + Vector2i(i, -ring))
+		cells.append(center + Vector2i(ring, i))
+		cells.append(center + Vector2i(-i, ring))
+		cells.append(center + Vector2i(-ring, -i))
+	return cells
 
 func _is_straight(from: Vector3, to: Vector3) -> bool:
 	var samples := ceili(from.distance_to(to) / SAMPLE)
 	for i in range(1, samples):
-		if not _open.has(_to_cell(from.lerp(to, float(i) / samples))):
+		if not _areas.has(_to_cell(from.lerp(to, float(i) / samples))):
 			return false
 	return true
 

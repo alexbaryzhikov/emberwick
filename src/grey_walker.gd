@@ -3,13 +3,25 @@ extends CharacterBody3D
 
 signal woke
 
-enum State { CHASE, WINDUP, LUNGE, RECOVER, CALMED, AWAKE }
+enum State { CHASE, WINDUP, LUNGE, RECOVER, CALMED, AWAKE, REBOUND }
 
 const GROUP := &"grey_walkers"
 const TOUCH_DISTANCE := 0.85
 const PERSONAL_SPACE := 1.2
+const SIDESTEP := 1.3
+const STAND_OFF := 0.8
+const RINGS: Array[float] = [0.55, 0.75, 0.95, 1.1]
+const RING_BEARINGS := 24
+const SPREAD_WEIGHT := 2.0
+const CIRCLE_STEP := PI / 4.0
+const CIRCLE_REACH := 1.5
+const PURSUIT_SECONDS := 0.5
+const SCREEN_MARGIN := 120.0
+const HEIGHT := 1.6
+const LEVELS_PER_METRE := 10.0
 const LIGHT_GAP := 0.05
 const ARRIVED := 0.05
+const SLOW := 0.5
 const UNBLOCKED := 0.9
 const REPLAN_SECONDS := 0.15
 const LEAN_RATE := deg_to_rad(180)
@@ -20,20 +32,30 @@ const LEANS := {
 }
 const STONE := Color("6b7876")
 const GREY := Color("2c3634")
+const GLOW := Color("c8f5ef")
+const BRIGHTEN_SECONDS := 0.15
 
-@export var chase_speed := 2.5
-@export var windup_range := 4.5
-@export var windup_time := 0.6
-@export var lunge_distance := 5.0
-@export var lunge_time := 0.4
-@export var recovery_time := 1.0
+@export var chase_speed := 5.0
+@export var windup_range := 5.5
+@export var windup_time := 0.5
+@export var warning_time := 0.79
+@export var pinned_extra_time := 0.2
+@export var aim_time := 0.25
+@export_range(0, 1) var lead := 1.0
+@export var lunge_distance := 7.0
+@export var lunge_time := 0.5
+@export var recovery_time := 0.3
+@export var attack_interval := 1.1
+@export var spacing := 9.0
 @export var wake_time := 3.0
 @export_range(0, 1440, 1, "radians_as_degrees") var turn_rate := deg_to_rad(540)
 @export var target: Player
 @export var follows: GreyWalker
+@export var join_delay := 0.0
 
 var state := State.CHASE
 var light: LightField
+var grids: Dictionary[int, WalkGrid]
 var dormant := false
 
 var _state_seconds := 0.0
@@ -43,7 +65,14 @@ var _grid: WalkGrid
 var _goal: Vector3
 var _turn: Vector3
 var _until_replan := 0.0
-var _seen_light := Vector4.ZERO
+var _joining_seconds := 0.0
+var _seconds_since_windup := INF
+var _windup_seconds := 0.0
+var _can_attack := false
+var _aim: Vector3
+var _lunge_start: Vector3
+var _was_light_out := false
+var _is_caught := false
 
 @onready var _shape: CollisionShape3D = $Collision
 @onready var _pivot: Node3D = $Pivot
@@ -61,6 +90,8 @@ func reset_to_start() -> void:
 	velocity = Vector3.ZERO
 	dormant = follows != null
 	_is_leaving_light = false
+	_joining_seconds = 0.0
+	_seconds_since_windup = INF
 	_enter(State.CHASE)
 	_pivot.rotation.x = 0.0
 	_show_state(0.0)
@@ -68,20 +99,25 @@ func reset_to_start() -> void:
 
 func _physics_process(delta: float) -> void:
 	if not _grid:
-		_grid = WalkGrid.new()
+		_grid = grids.get_or_add(roundi(global_position.y * LEVELS_PER_METRE), WalkGrid.new())
 		_grid.survey(self, _shape)
 	if dormant and follows.state == State.AWAKE:
-		dormant = false
-		_is_leaving_light = true
+		_joining_seconds += delta
+		if _joining_seconds >= join_delay:
+			dormant = false
+			_is_leaving_light = true
 	_is_leaving_light = _is_leaving_light and light.contains(global_position)
 	if not dormant and state != State.AWAKE:
 		_state_seconds += delta
+		_seconds_since_windup += delta
 		_act(delta)
 	_show_state(delta)
 
 func _act(delta: float) -> void:
 	if state == State.LUNGE:
 		_lunge(delta)
+	elif state == State.REBOUND:
+		_rebound(delta)
 	elif light.contains(global_position) and not _is_leaving_light:
 		_stay_calm()
 	else:
@@ -91,9 +127,7 @@ func _act(delta: float) -> void:
 			State.CHASE:
 				_chase(delta)
 			State.WINDUP:
-				_face_towards(_to_target(), delta)
-				if _state_seconds >= windup_time:
-					_enter(State.LUNGE)
+				_wind_up(delta)
 			State.RECOVER:
 				if _state_seconds >= recovery_time:
 					_enter(State.CHASE)
@@ -102,7 +136,7 @@ func _enter(next: State) -> void:
 	state = next
 	_state_seconds = 0.0
 	_until_replan = 0.0
-	_seen_light = Vector4.INF
+	_can_attack = false
 
 func _stay_calm() -> void:
 	if state != State.CALMED:
@@ -111,65 +145,162 @@ func _stay_calm() -> void:
 		_enter(State.AWAKE)
 		woke.emit()
 
+func _wind_up(delta: float) -> void:
+	if _state_seconds <= aim_time:
+		_take_aim()
+	_face_towards(_flat(_aim - global_position), delta)
+	if _state_seconds >= _windup_seconds:
+		_lunge_start = global_position
+		_was_light_out = light.radius > 0.0
+		_is_caught = false
+		_enter(State.LUNGE)
+
+func _take_aim() -> void:
+	var travel := _travel_seconds(target.global_position)
+	_aim = _expect_target_in(maxf(windup_time, warning_time - travel) - _state_seconds + travel)
+	if _flat(_aim - global_position).length() < TOUCH_DISTANCE:
+		_aim = target.global_position
+	_windup_seconds = maxf(windup_time, warning_time - _travel_seconds(_aim))
+	if _is_target_pinned():
+		_windup_seconds += pinned_extra_time
+
+func _travel_seconds(point: Vector3) -> float:
+	return maxf(_flat(point - global_position).length() - TOUCH_DISTANCE, 0.0) * lunge_time / lunge_distance
+
+func _expect_target_in(seconds: float) -> Vector3:
+	var motion := _flat(target.velocity) * seconds * lead
+	var obstacle := KinematicCollision3D.new()
+	if target.test_move(_lifted(target.global_transform), motion, obstacle):
+		motion = obstacle.get_travel()
+	return target.global_position + _flat(motion)
+
+func _is_target_pinned() -> bool:
+	var sideways := _flat(_aim - global_position).normalized().rotated(Vector3.UP, PI / 2.0) * SIDESTEP
+	var from := _lifted(target.global_transform)
+	return target.test_move(from, sideways) or target.test_move(from, -sideways)
+
 func _lunge(delta: float) -> void:
 	var lunge := -global_basis.z * lunge_distance / lunge_time
 	velocity = lunge
 	move_and_slide()
+	_notice_light()
 	var blocked := get_position_delta().dot(lunge) < UNBLOCKED * lunge.length_squared() * delta
 	if _to_target().length() <= TOUCH_DISTANCE:
 		target.hurt()
-	if blocked or _state_seconds + delta * 0.5 >= lunge_time:
-		_enter(State.CALMED if light.contains(global_position) else State.RECOVER)
+		_enter(State.REBOUND)
+	elif blocked or _state_seconds + delta * 0.5 >= lunge_time:
+		if light.contains(global_position) and not _is_caught:
+			_enter(State.REBOUND)
+		else:
+			_settle()
+
+func _notice_light() -> void:
+	var is_light_out := light.radius > 0.0
+	if is_light_out and not _was_light_out:
+		_is_caught = light.contains(global_position)
+	_was_light_out = is_light_out
+
+func _rebound(delta: float) -> void:
+	var back := _flat(_lunge_start - global_position)
+	velocity = (back / delta).limit_length(lunge_distance / lunge_time)
+	move_and_slide()
+	if _flat(_lunge_start - global_position).length() <= ARRIVED or _state_seconds >= lunge_time:
+		_settle()
+
+func _settle() -> void:
+	_enter(State.CALMED if light.contains(global_position) else State.RECOVER)
 
 func _chase(delta: float) -> void:
 	_plan(delta)
-	if not _is_leaving_light and _is_in_range() and _can_lunge_from(global_position):
-		_face_towards(_to_target(), delta)
-		if _is_my_turn():
-			_enter(State.WINDUP)
+	_can_attack = not _is_leaving_light and _is_in_range()
+	if _can_attack and _is_my_turn():
+		_enter(State.WINDUP)
+		_seconds_since_windup = 0.0
+		_wind_up(delta)
 		return
 	var step := (_turn - global_position).limit_length(chase_speed * delta) / delta
 	velocity = _keep_out_of_light((step + _push_from_others() * chase_speed).limit_length(chase_speed), delta)
-	_face_towards(velocity, delta)
+	_face_towards(velocity if velocity.length() > SLOW else _to_target(), delta)
 	move_and_slide()
 
 func _is_in_range() -> bool:
-	var distance := _to_target().length()
-	if global_position.distance_to(_goal) <= ARRIVED:
-		return distance <= _reach()
-	return distance <= windup_range
+	if _to_target().length() > _reach() + 1.0:
+		return false
+	var travel := _travel_seconds(target.global_position)
+	var expected := _expect_target_in(maxf(windup_time, warning_time - travel) + travel)
+	var is_settled := global_position.distance_to(_goal) <= ARRIVED
+	return _flat(expected - global_position).length() <= (_reach() if is_settled else windup_range) and _can_lunge(global_position, expected)
 
 func _reach() -> float:
 	return lunge_distance + TOUCH_DISTANCE
 
 func _is_my_turn() -> bool:
-	return not target.is_in_grace() and not _others().any(func(other: GreyWalker) -> bool: return other.state in [State.WINDUP, State.LUNGE])
+	return not target.is_in_grace() and not _others().any(_goes_before)
+
+func _goes_before(other: GreyWalker) -> bool:
+	return other._seconds_since_windup < attack_interval or (other._can_attack and other._seconds_since_windup > _seconds_since_windup)
 
 func _plan(delta: float) -> void:
 	_until_replan -= delta
-	var shining := Vector4(light.position.x, light.position.y, light.position.z, light.radius)
-	if shining != _seen_light:
-		_seen_light = shining
-		_grid.refresh(light, global_position)
-		_until_replan = 0.0
-	if _until_replan > 0.0 and global_position.distance_to(_turn) > ARRIVED:
+	_grid.refresh(light)
+	if _until_replan > 0.0 and global_position.distance_to(_turn) > ARRIVED and not light.contains(_turn):
 		return
 	_until_replan = REPLAN_SECONDS
-	_goal = _choose_goal()
-	_turn = _grid.next_turn(global_position, _goal)
+	var area := _grid.area_at(global_position)
+	_goal = _choose_goal(area)
+	_turn = _grid.next_turn(global_position, _step_around_target(area))
 
-func _choose_goal() -> Vector3:
+func _choose_goal(area: int) -> Vector3:
 	var others := _others()
-	for point in _grid.points_by_distance(target.global_position, _reach()):
-		var is_taken := others.any(func(other: GreyWalker) -> bool: return other.global_position.distance_to(point) < PERSONAL_SPACE)
-		if not is_taken and _can_lunge_from(point):
+	var center := _expect_target_in(PURSUIT_SECONDS)
+	var costs: Dictionary[Vector3, float] = {}
+	for ring in RINGS:
+		for i in RING_BEARINGS:
+			var point := _grid.snap(center + Vector3.FORWARD.rotated(Vector3.UP, TAU * i / RING_BEARINGS) * ring * windup_range)
+			if _grid.is_open(point, area) and not costs.has(point):
+				costs[point] = absf(ring - STAND_OFF) * windup_range + point.distance_to(global_position) + _crowding(point, others)
+	var points := costs.keys()
+	points.sort_custom(func(a: Vector3, b: Vector3) -> bool: return costs[a] < costs[b])
+	for point in points + _grid.points_by_distance(target.global_position, _reach(), area):
+		if not _is_taken(point, others) and _can_lunge(point, target.global_position):
 			return point
-	return _grid.nearest_point(target.global_position)
+	return _grid.nearest_point(target.global_position, area)
 
-func _can_lunge_from(point: Vector3) -> bool:
-	var path := (target.global_position - point) * Vector3(1, 0, 1)
+func _crowding(point: Vector3, others: Array[GreyWalker]) -> float:
+	var cost := 0.0
+	for other in others:
+		if not other.dormant and other.state != State.CALMED:
+			cost += maxf(spacing - point.distance_to(other.global_position), 0.0) * SPREAD_WEIGHT
+	return cost
+
+func _is_taken(point: Vector3, others: Array[GreyWalker]) -> bool:
+	return others.any(func(other: GreyWalker) -> bool: return other.global_position.distance_to(point) < PERSONAL_SPACE)
+
+func _step_around_target(area: int) -> Vector3:
+	var from := -_to_target()
+	var angle := from.signed_angle_to(_flat(_goal - target.global_position), Vector3.UP)
+	if absf(angle) <= CIRCLE_STEP or from.length() > CIRCLE_REACH * windup_range:
+		return _goal
+	var step := target.global_position + from.normalized().rotated(Vector3.UP, signf(angle) * CIRCLE_STEP) * maxf(from.length(), STAND_OFF * windup_range)
+	return step if _grid.is_open(step, area) else _goal
+
+func _can_lunge(from: Vector3, to: Vector3) -> bool:
+	var path := _flat(to - from)
 	var motion := path.limit_length(maxf(path.length() - TOUCH_DISTANCE, 0.0))
-	return not test_move(Transform3D(Basis.IDENTITY, point + WalkGrid.ABOVE_GROUND), motion)
+	return _is_on_screen(from) and not test_move(_lifted(Transform3D(Basis.IDENTITY, from)), motion)
+
+func _is_on_screen(point: Vector3) -> bool:
+	var camera := get_viewport().get_camera_3d()
+	if not camera:
+		return true
+	var screen := get_viewport().get_visible_rect().grow(-SCREEN_MARGIN)
+	return screen.has_point(camera.unproject_position(point)) and screen.has_point(camera.unproject_position(point + Vector3.UP * HEIGHT))
+
+func _lifted(place: Transform3D) -> Transform3D:
+	return place.translated(WalkGrid.ABOVE_GROUND)
+
+func _flat(vector: Vector3) -> Vector3:
+	return vector * Vector3(1, 0, 1)
 
 func _keep_out_of_light(wanted: Vector3, delta: float) -> Vector3:
 	var away := (global_position + wanted * delta - light.position) * Vector3(1, 0, 1)
@@ -204,7 +335,17 @@ func _face_towards(direction: Vector3, delta: float) -> void:
 
 func _show_state(delta: float) -> void:
 	_pivot.rotation.x = move_toward(_pivot.rotation.x, LEANS.get(state, 0.0), LEAN_RATE * delta)
-	_clay.albedo_color = Player.WARM if state == State.AWAKE else STONE if dormant else GREY
+	_clay.albedo_color = _body_colour()
 	_face.visible = not dormant
 	_ring.visible = state == State.CALMED
 	_ring.set_instance_shader_parameter(&"filled", _state_seconds / wake_time if state == State.CALMED else 0.0)
+
+func _body_colour() -> Color:
+	match state:
+		State.AWAKE:
+			return Player.WARM
+		State.WINDUP:
+			return GREY.lerp(GLOW, minf(_state_seconds / BRIGHTEN_SECONDS, 1.0))
+		State.LUNGE:
+			return GLOW
+	return STONE if dormant else GREY

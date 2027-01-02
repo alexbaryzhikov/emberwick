@@ -1,12 +1,12 @@
 extends RefCounted
 
-const START := Vector3(0, 0, -5)
-const FAR_CORNER := Vector3(-6.3, 0, -6.3)
+const START := Vector3(0, 0, -6)
+const FAR_CORNER := Vector3(-9.3, 0, -9.3)
 const WAKE_FRAMES := 186
 const GRAZES := [
-	[Vector3(-1.799637, 0, -2.60931), Vector3(-1.886451, 0, 0.271371)],
-	[Vector3(-1.654465, 0, -3.085488), Vector3(-1.996752, 0, -0.24179)],
-	[Vector3(-1.719865, 0, -2.551908), Vector3(-2.134974, 0, 0.19335)],
+	[Vector3(1.000363, 0, -0.10931), Vector3(0.913549, 0, 2.771371)],
+	[Vector3(1.145535, 0, -0.585488), Vector3(0.803248, 0, 2.25821)],
+	[Vector3(1.080135, 0, -0.051908), Vector3(0.665026, 0, 2.69335)],
 ]
 
 func _load_room(t) -> Room:
@@ -46,8 +46,18 @@ func _wake_all(t, room: Room) -> void:
 		_hero(room).hearts = Player.MAX_HEARTS
 
 func _blocks_exit(room: Room) -> bool:
-	var ray := PhysicsRayQueryParameters3D.create(Vector3(0, 0.5, 6), room.exit.global_position + Vector3.UP * 0.5, 1)
+	var ray := PhysicsRayQueryParameters3D.create(Vector3(0, 0.5, 9), room.exit.global_position + Vector3.UP * 0.5, 1)
 	return not room.get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
+
+func test_light_covers_little_of_the_floor(t) -> void:
+	var room := _load_room(t)
+	var floor_size: Vector3 = room.get_node("Floor/Mesh").mesh.size
+	var share := PI * Lantern.LIGHT_RADIUS ** 2 / (floor_size.x * floor_size.z)
+	t.eq(share < 0.15, true, "lights %d%% of the floor" % int(share * 100.0))
+	var statues := _walkers(room).slice(1)
+	var apart: float = statues[0].global_position.distance_to(statues[1].global_position)
+	t.eq(apart > 2.0 * Lantern.LIGHT_RADIUS, true, "statues stand %s m apart" % apart)
+	room.free()
 
 func test_statues_wait_for_the_first_walker(t) -> void:
 	var room := _load_room(t)
@@ -89,8 +99,11 @@ func test_statue_leaves_light_that_was_already_there(t) -> void:
 		await t.physics_frame
 		frames += 1
 	t.eq([statue.state, attacked_from_light], [GreyWalker.State.LUNGE, false], "attacks from outside after %d frames" % frames)
-	while statue.state == GreyWalker.State.LUNGE:
+	hero.global_position = FAR_CORNER
+	while statue.state != GreyWalker.State.RECOVER:
 		await t.physics_frame
+	_shine(room, statue.global_position)
+	await _wait(t, 2)
 	t.eq(statue.state, GreyWalker.State.CALMED, "calmed like any other from then on")
 	room.free()
 
@@ -202,10 +215,11 @@ func test_grazing_a_pillar_does_not_stop_a_lunge(t) -> void:
 	var hero := _hero(room)
 	var walker: GreyWalker = _walkers(room)[0]
 	await _wait(t, 2)
+	var pillar: Vector3 = room.get_node("Pillar1").global_position
 	for spots in GRAZES:
 		room.restart()
-		hero.global_position = spots[0]
-		walker.global_position = spots[1]
+		hero.global_position = pillar + spots[0]
+		walker.global_position = pillar + spots[1]
 		while walker.state != GreyWalker.State.LUNGE:
 			await t.physics_frame
 		while walker.state == GreyWalker.State.LUNGE:
