@@ -4,6 +4,7 @@
 [ext_resource type="Script" uid="uid://cq2p2xh8upj0m" path="res://src/player.gd" id="2_player"]
 [ext_resource type="Script" uid="uid://ck3dd5ywhmhh6" path="res://src/lantern.gd" id="3_lantern"]
 [ext_resource type="Script" uid="uid://dj0cvs6f5naha" path="res://src/hero_pose.gd" id="4_pose"]
+[ext_resource type="Script" path="res://src/turn_speed_slider.gd" id="5_turn_speed"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_hero"]
 radius = 0.35
@@ -56,6 +57,14 @@ background_color = Color(0.08627451, 0.12941177, 0.12156863, 1)
 ambient_light_source = 2
 ambient_light_color = Color(0.54, 0.64, 0.62, 1)
 ambient_light_energy = 0.6
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_track"]
+content_margin_top = 8.0
+bg_color = Color(0.43529412, 0.7019608, 0.6901961, 0.4)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
 
 [node name="Room" type="Node3D" unique_id=1375356629]
 script = ExtResource("1_room")
@@ -117,3 +126,39 @@ mesh = NodePath("Mesh")
 [node name="Mesh" type="MeshInstance3D" parent="Lantern" unique_id=1180329985]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2, 0)
 mesh = SubResource("BoxMesh_lantern")
+
+[node name="Settings" type="CanvasLayer" parent="."]
+
+[node name="TurnSpeed" type="ColorRect" parent="Settings"]
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 32.0
+offset_top = -136.0
+offset_right = 432.0
+offset_bottom = -32.0
+grow_vertical = 0
+color = Color(0.08627451, 0.12941177, 0.12156863, 0.8)
+
+[node name="Caption" type="Label" parent="Settings/TurnSpeed"]
+offset_left = 16.0
+offset_top = 10.0
+offset_right = 384.0
+offset_bottom = 48.0
+theme_override_colors/font_color = Color(0.69803923, 0.76862746, 0.74509805, 1)
+theme_override_font_sizes/font_size = 26
+
+[node name="Slider" type="HSlider" parent="Settings/TurnSpeed" node_paths=PackedStringArray("hero", "caption")]
+offset_left = 16.0
+offset_top = 52.0
+offset_right = 384.0
+offset_bottom = 92.0
+focus_mode = 0
+theme_override_styles/slider = SubResource("StyleBoxFlat_track")
+min_value = 100.0
+max_value = 720.0
+step = 10.0
+value = 300.0
+script = ExtResource("5_turn_speed")
+hero = NodePath("../../../Hero")
+caption = NodePath("../Caption")
