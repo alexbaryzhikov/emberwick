@@ -1,245 +1,338 @@
 extends RefCounted
 
+const Mouse := preload("res://tests/mouse.gd")
+const FRAME_LIMIT := 2400
 const MOVES: Array[StringName] = [&"move_left", &"move_right", &"move_up", &"move_down"]
-const TAP_FRAMES := 4
-const DODGE_FRAMES := 36
-const THROW_FRAMES := 60
+const STICKS: Array[JoyAxis] = [JOY_AXIS_LEFT_X, JOY_AXIS_LEFT_Y, JOY_AXIS_RIGHT_X, JOY_AXIS_RIGHT_Y]
+const WINDOWS: Array[Vector2i] = [Vector2i(1920, 1080), Vector2i(1280, 720), Vector2i(1024, 768), Vector2i(960, 540), Vector2i(2560, 1080)]
 const ODD_ANGLES := [0.0, 23.0, 37.0, 101.0, -58.0, -163.0]
+const SETTLE_FRAMES := 15
+const AIM_FRAMES := 120
+const FULL_SPEED := 5.0
+const BACKWARD_SPEED := 2.5
+const SMALL_TARGET := 0.25
 
-func _world(t) -> Node3D:
-	var shape := BoxShape3D.new()
-	shape.size = Vector3(60, 1, 60)
-	var collision := CollisionShape3D.new()
-	collision.shape = shape
-	var ground := StaticBody3D.new()
-	ground.add_child(collision)
-	ground.position.y = -0.5
-	var world := Node3D.new()
-	world.add_child(ground)
-	t.root.add_child(world)
-	return world
+func _room(t) -> Room:
+	var room: Room = load("res://tests/plain_room.tscn").instantiate()
+	t.root.add_child(room)
+	await _wait(t, 3)
+	return room
 
-func _hero(t, world: Node3D, degrees := 0.0) -> Player:
-	var capsule := CapsuleShape3D.new()
-	capsule.radius = 0.35
-	capsule.height = 1.2
-	var collision := CollisionShape3D.new()
-	collision.shape = capsule
-	collision.position.y = 0.6
-	var hero := Player.new()
-	hero.collision_layer = 2
-	hero.add_child(collision)
-	hero.rotation.y = deg_to_rad(degrees)
-	world.add_child(hero)
-	await _wait(t, 5)
-	return hero
+func _close(room: Room) -> void:
+	for action in MOVES + [&"throw"]:
+		Input.action_release(action)
+	for axis in STICKS:
+		_push_stick(axis, 0.0)
+	Mouse.center(room.get_viewport())
+	room.free()
 
-func _give_lantern(world: Node3D, hero: Player) -> void:
-	var lantern := Lantern.new()
-	lantern.light = LightField.new()
-	lantern.holder = hero
-	hero.lantern = lantern
-	world.add_child(lantern)
+func _hero(room: Room) -> Player:
+	return room.get_node("Hero")
 
 func _wait(t, frames: int) -> void:
 	for i in frames:
 		await t.physics_frame
 
-func _hold(t, actions: Array, frames: int) -> void:
+func _heading(degrees: float) -> Vector3:
+	return Vector3.FORWARD.rotated(Vector3.UP, deg_to_rad(degrees))
+
+func _flat(point: Vector3) -> Vector3:
+	return point * Vector3(1, 0, 1)
+
+func _forward(hero: Player) -> Vector3:
+	return -hero.global_basis.z
+
+func _degrees_between(first: Vector3, second: Vector3) -> float:
+	return rad_to_deg(_flat(first).angle_to(_flat(second)))
+
+func _settle_towards(t, hero: Player, direction: Vector3) -> void:
+	for i in SETTLE_FRAMES:
+		Mouse.face(hero, direction)
+		hero._snap_camera()
+		await t.physics_frame
+
+func _walk(t, hero: Player, actions: Array, frames: int) -> Vector3:
+	var from := hero.global_position
 	for action in actions:
 		Input.action_press(action)
 	await _wait(t, frames)
 	for action in actions:
 		Input.action_release(action)
 	await _wait(t, 1)
+	return _flat(hero.global_position - from)
 
-func _push_stick(x: float, y: float) -> void:
-	for motion in [[JOY_AXIS_LEFT_X, x], [JOY_AXIS_LEFT_Y, y]]:
-		var event := InputEventJoypadMotion.new()
-		event.axis = motion[0]
-		event.axis_value = motion[1]
-		Input.parse_input_event(event)
+func _push_stick(axis: JoyAxis, amount: float) -> void:
+	var event := InputEventJoypadMotion.new()
+	event.axis = axis
+	event.axis_value = amount
+	Input.parse_input_event(event)
 	Input.flush_buffered_events()
 
-func _hold_stick(t, x: float, y: float, frames: int) -> void:
-	_push_stick(x, y)
-	await _wait(t, frames)
-	_push_stick(0, 0)
-	await _wait(t, 1)
+func _push_sticks(left: Vector2, right := Vector2.ZERO) -> void:
+	var amounts := [left.x, left.y, right.x, right.y]
+	for i in STICKS.size():
+		_push_stick(STICKS[i], amounts[i])
 
-func _heading(degrees: float) -> Vector3:
-	return Vector3.FORWARD.rotated(Vector3.UP, deg_to_rad(degrees))
+func _spots(size: Vector2) -> Array[Vector2]:
+	var spots: Array[Vector2] = []
+	for x in [0.0, 0.1, 0.3, 0.45, 0.6, 0.8, 1.0]:
+		for y in [0.0, 0.15, 0.4, 0.7, 0.9, 1.0]:
+			spots.append(Vector2(x, y) * size)
+	return spots
 
-func _turned(hero: Player, from_degrees := 0.0) -> float:
-	return rad_to_deg(angle_difference(deg_to_rad(from_degrees), hero.rotation.y))
+func test_faces_the_cursor_at_once_in_every_window(t) -> void:
+	for window in WINDOWS:
+		t.root.size = window
+		await _wait(t, 2)
+		var room := await _room(t)
+		var hero := _hero(room)
+		var worst := 0.0
+		for spot in _spots(t.root.get_visible_rect().size):
+			Mouse.move_to(t.root, spot)
+			var direction := Mouse.ground_point(hero, spot) - hero.global_position
+			await t.physics_frame
+			worst = maxf(worst, _degrees_between(_forward(hero), direction))
+		t.eq(worst < 1.0, true, "%s: after one frame, %s degrees off" % [window, worst])
+		worst = 0.0
+		for spot in _spots(t.root.get_visible_rect().size):
+			Mouse.move_to(t.root, spot)
+			room.restart()
+			await _wait(t, 2)
+			worst = maxf(worst, _degrees_between(_forward(hero), Mouse.ground_point(hero, spot) - hero.global_position))
+		t.eq(worst < 1.0, true, "%s: with the view at rest, %s degrees off" % [window, worst])
+		_close(room)
+	t.root.size = WINDOWS[0]
+	await _wait(t, 2)
 
-func _flat(point: Vector3) -> Vector3:
-	return point * Vector3(1, 0, 1)
-
-func test_up_walks_a_straight_line_at_any_angle(t) -> void:
-	var world := _world(t)
+func test_forward_is_a_straight_line_with_a_still_mouse(t) -> void:
+	var room := await _room(t)
+	var hero := _hero(room)
 	for degrees in ODD_ANGLES:
-		var hero := await _hero(t, world, degrees)
+		room.restart()
+		await _settle_towards(t, hero, _heading(degrees))
+		var from := hero.global_position
+		var turned := 0.0
 		var widest := 0.0
 		Input.action_press(&"move_up")
 		for i in 60:
 			await t.physics_frame
-			widest = maxf(widest, _flat(hero.global_position).slide(_heading(degrees)).length())
+			widest = maxf(widest, _flat(hero.global_position - from).slide(_heading(degrees)).length())
+			turned = maxf(turned, _degrees_between(_forward(hero), _heading(degrees)))
 		Input.action_release(&"move_up")
-		var along := hero.global_position.dot(_heading(degrees))
-		t.eq(absf(along - 5.0) < 0.1, true, "%s degrees: 5 m ahead in a second, went %s m" % [degrees, along])
-		t.eq(widest < 0.001, true, "%s degrees: never leaves the line, strayed %s m" % [degrees, widest])
-		t.eq(absf(_turned(hero, degrees)) < 0.001, true, "%s degrees: does not turn" % degrees)
-		hero.free()
-	world.free()
+		var along := (hero.global_position - from).dot(_heading(degrees))
+		t.eq(absf(along - FULL_SPEED) < 0.1, true, "%s degrees: 5 m ahead in a second, went %s m" % [degrees, along])
+		t.eq(widest < 0.02, true, "%s degrees: stays on the line, strayed %s m" % [degrees, widest])
+		t.eq(turned < 0.2, true, "%s degrees: does not turn, by %s" % [degrees, turned])
+	_close(room)
 
-func test_down_backs_up_without_turning(t) -> void:
-	var world := _world(t)
+func test_steps_sideways_and_backs_up_without_turning(t) -> void:
+	var room := await _room(t)
+	var hero := _hero(room)
 	for degrees in ODD_ANGLES:
-		var hero := await _hero(t, world, degrees)
-		await _hold(t, [&"move_down"], 60)
-		var back := -hero.global_position.dot(_heading(degrees))
-		t.eq(back > 1.5 and back < 4.0, true, "%s degrees: backs up slower than he walks, went %s m" % [degrees, back])
-		t.eq(_flat(hero.global_position).slide(_heading(degrees)).length() < 0.001, true, "%s degrees: straight back" % degrees)
-		t.eq(absf(_turned(hero, degrees)) < 0.001, true, "%s degrees: does not turn" % degrees)
-		hero.free()
-	world.free()
+		for step in [[&"move_right", -90.0, FULL_SPEED], [&"move_left", 90.0, FULL_SPEED], [&"move_down", 180.0, BACKWARD_SPEED]]:
+			room.restart()
+			await _settle_towards(t, hero, _heading(degrees))
+			var wanted: Vector3 = _heading(degrees + step[1]) * step[2]
+			var walked := await _walk(t, hero, [step[0]], 60)
+			t.eq(walked.distance_to(wanted) < 0.1, true, "%s at %s degrees: went %s, wanted %s" % [step[0], degrees, walked, wanted])
+			t.eq(_degrees_between(_forward(hero), _heading(degrees)) < 0.2, true, "%s at %s degrees: does not turn" % [step[0], degrees])
+	_close(room)
 
-func test_left_and_right_turn_on_the_spot(t) -> void:
-	var world := _world(t)
-	for side in [[&"move_left", 1.0], [&"move_right", -1.0]]:
-		var hero := await _hero(t, world, 37.0)
-		await _hold(t, [side[0]], 20)
-		var turned: float = _turned(hero, 37.0) * side[1]
-		t.eq(turned > 45.0 and turned < 180.0, true, "%s: turns that way, by %s" % [side[0], turned])
-		t.eq(_flat(hero.global_position).length() < 0.001, true, "%s: stays in place" % side[0])
-		hero.free()
-	world.free()
+func test_diagonals_are_never_faster(t) -> void:
+	var room := await _room(t)
+	var hero := _hero(room)
+	await _settle_towards(t, hero, _heading(37.0))
+	for pair in [[&"move_up", &"move_left"], [&"move_up", &"move_right"], [&"move_down", &"move_left"], [&"move_down", &"move_right"]]:
+		for action in pair:
+			Input.action_press(action)
+		await _wait(t, 3)
+		var speed := _flat(hero.velocity).length()
+		var ahead := hero.velocity.dot(_forward(hero))
+		var aside := hero.velocity.dot(hero.global_basis.x)
+		for action in pair:
+			Input.action_release(action)
+		t.eq(speed > 3.0 and speed < FULL_SPEED + 0.01, true, "%s: %s m/s" % [pair, speed])
+		t.eq([signf(ahead), signf(aside)], [1.0 if pair[0] == &"move_up" else -1.0, 1.0 if pair[1] == &"move_right" else -1.0], "%s: goes both ways" % [pair])
+	_close(room)
 
-func test_turns_at_full_speed_at_once_and_stops_at_once(t) -> void:
-	var world := _world(t)
-	for action in [&"move_left", &"move_right"]:
-		for frames in [1, TAP_FRAMES]:
-			var hero := await _hero(t, world)
-			await _hold(t, [action], frames)
-			var turned := absf(_turned(hero))
-			var full: float = rad_to_deg(hero.move_turn_rate) * frames / Engine.physics_ticks_per_second
-			t.eq(absf(turned - full) < 0.01, true, "%s for %d frames: turned %s degrees, full speed is %s" % [action, frames, turned, full])
-			await _wait(t, 20)
-			t.eq(absf(absf(_turned(hero)) - turned) < 0.001, true, "%s for %d frames: stops when released" % [action, frames])
-			hero.free()
-	world.free()
-
-func test_turns_a_quarter_within_a_windup(t) -> void:
-	var world := _world(t)
-	var hero := await _hero(t, world)
-	var turned := 0.0
-	var before := hero.rotation.y
-	Input.action_press(&"move_left")
-	for i in DODGE_FRAMES:
-		await t.physics_frame
-		turned += rad_to_deg(angle_difference(before, hero.rotation.y))
-		before = hero.rotation.y
-	Input.action_release(&"move_left")
-	t.eq(turned > 89.99, true, "turned %s degrees in 0.6 s" % turned)
-	world.free()
-
-func test_changing_direction_turns_back_at_once(t) -> void:
-	var world := _world(t)
-	var hero := await _hero(t, world)
-	Input.action_press(&"move_left")
-	await _wait(t, 20)
-	Input.action_release(&"move_left")
-	Input.action_press(&"move_right")
-	var before := hero.rotation.y
-	await _wait(t, TAP_FRAMES)
-	Input.action_release(&"move_right")
-	var back := rad_to_deg(angle_difference(hero.rotation.y, before))
-	var full := rad_to_deg(hero.move_turn_rate) * TAP_FRAMES / Engine.physics_ticks_per_second
-	t.eq(absf(back - full) < 0.01, true, "full speed the other way, by %s of %s" % [back, full])
-	world.free()
-
-func test_turning_and_walking_do_not_slow_each_other(t) -> void:
-	var world := _world(t)
-	var standing := await _hero(t, world)
-	await _hold(t, [&"move_left"], 30)
-	var expected := _turned(standing)
-	standing.free()
-	for walking in [&"move_up", &"move_down"]:
-		var hero := await _hero(t, world)
-		var way := 1.0 if walking == &"move_up" else -1.0
-		var slowest := INF
-		var worst_heading := 1.0
-		Input.action_press(walking)
-		await _wait(t, 2)
-		var straight_speed := _flat(hero.velocity).length()
-		Input.action_press(&"move_left")
-		for i in 30:
-			await t.physics_frame
-			slowest = minf(slowest, _flat(hero.velocity).length())
-			worst_heading = minf(worst_heading, _flat(hero.velocity).normalized().dot(-hero.global_basis.z * way))
-		Input.action_release(&"move_left")
-		Input.action_release(walking)
+func test_starts_and_stops_at_once(t) -> void:
+	var room := await _room(t)
+	var hero := _hero(room)
+	await _settle_towards(t, hero, _heading(37.0))
+	for move in [[&"move_up", FULL_SPEED], [&"move_left", FULL_SPEED], [&"move_right", FULL_SPEED], [&"move_down", BACKWARD_SPEED]]:
+		Input.action_press(move[0])
 		await _wait(t, 1)
-		t.eq(straight_speed > 1.0 and absf(slowest - straight_speed) < 0.001, true, "%s: keeps %s m/s, slowest %s" % [walking, straight_speed, slowest])
-		t.eq(worst_heading > 0.9999, true, "%s: always moves along his own forward line" % walking)
-		t.eq(absf(_turned(hero) - expected) < 0.01, true, "%s: turned %s, standing %s" % [walking, _turned(hero), expected])
-		hero.free()
-	world.free()
+		await t.process_frame
+		t.eq(absf(_flat(hero.velocity).length() - move[1]) < 0.01, true, "%s: %s m/s in the first frame" % [move[0], _flat(hero.velocity).length()])
+		Input.action_release(move[0])
+		await _wait(t, 1)
+		await t.process_frame
+		t.eq(_flat(hero.velocity).length() < 0.001, true, "%s: stops in one frame" % move[0])
+	_close(room)
 
-func test_aiming_turns_slowly_and_stands_still(t) -> void:
-	var world := _world(t)
-	for walking in [&"move_up", &"move_down"]:
-		var hero := await _hero(t, world)
-		_give_lantern(world, hero)
+func test_follows_the_cursor_while_walking(t) -> void:
+	var room := await _room(t)
+	var hero := _hero(room)
+	Input.action_press(&"move_up")
+	var worst := 0.0
+	for i in 90:
+		Mouse.move_to(t.root, Vector2(960, 540) + Vector2(400, 0).rotated(TAU * i / 60.0))
+		var direction := Mouse.ground_point(hero, t.root.get_mouse_position()) - hero.global_position
+		await t.physics_frame
+		worst = maxf(worst, _degrees_between(_forward(hero), direction))
+		worst = maxf(worst, _degrees_between(hero.velocity, _forward(hero)))
+	t.eq(worst < 1.0, true, "faces and walks towards it all the way round, %s degrees off" % worst)
+	_close(room)
+
+func test_keeps_his_heading_while_the_cursor_is_on_him(t) -> void:
+	var room := await _room(t)
+	var hero := _hero(room)
+	await _settle_towards(t, hero, _heading(37.0))
+	Mouse.point_at(hero, hero.global_position + _heading(37.0))
+	await _wait(t, 1)
+	var turned := 0.0
+	for i in 60:
+		Mouse.point_at(hero, hero.global_position + Vector3(0.3, 0, 0).rotated(Vector3.UP, i * 1.9))
+		await t.physics_frame
+		turned = maxf(turned, _degrees_between(_forward(hero), _heading(37.0)))
+	t.eq(turned < 0.5, true, "never jitters, turned %s degrees" % turned)
+	Mouse.point_at(hero, hero.global_position)
+	await _wait(t, 60)
+	var walked := await _walk(t, hero, [&"move_up"], 30)
+	t.eq(walked.slide(_heading(37.0)).length() < 0.03 and walked.length() > 2.4, true, "walks on that way, %s" % walked)
+	Mouse.point_at(hero, hero.global_position + _heading(-120.0) * 0.6)
+	await _wait(t, 2)
+	t.eq(_degrees_between(_forward(hero), _heading(-120.0)) < 20.0, true, "turns again a little farther out")
+	_close(room)
+
+func test_aiming_with_a_still_mouse_never_drifts(t) -> void:
+	var room := await _room(t)
+	var hero := _hero(room)
+	for spot in [Vector2(300, 200), Vector2(1700, 900), Vector2(1100, 60), Vector2(700, 1040)]:
+		Mouse.move_to(t.root, spot)
+		room.restart()
 		await _wait(t, 2)
+		var heading := _forward(hero)
+		var view := hero.camera.global_position
 		Input.action_press(&"throw")
-		await _wait(t, 2)
-		await _hold(t, [walking], 20)
-		t.eq(_flat(hero.global_position).length() < 0.001, true, "%s: stands still" % walking)
-		t.eq(absf(_turned(hero)) < 0.001, true, "%s: does not turn" % walking)
-		await _hold(t, [walking, &"move_right"], 30)
-		var turned := -_turned(hero)
-		t.eq(turned > 70.0 and turned <= 90.0, true, "%s and right: at most 180 degrees per second, turned %s in 0.5 s" % [walking, turned])
-		t.eq(_flat(hero.global_position).length() < 0.001, true, "%s and right: still stands still" % walking)
-		var heading := -hero.global_basis.z
+		await _wait(t, 1)
+		Input.action_press(&"move_up")
+		var turned := 0.0
+		var moved := 0.0
+		for i in AIM_FRAMES:
+			await t.physics_frame
+			turned = maxf(turned, _degrees_between(_forward(hero), heading))
+			moved = maxf(moved, hero.camera.global_position.distance_to(view))
+		t.eq(hero.landing_marker.visible, true, "%s: aiming" % spot)
+		t.eq([turned < 0.01, moved < 0.001], [true, true], "%s: turned %s degrees, view moved %s m" % [spot, turned, moved])
+		t.eq(_flat(hero.global_position).length() < 0.001, true, "%s: stands still" % spot)
 		Input.action_release(&"throw")
-		await _wait(t, THROW_FRAMES)
-		t.eq(hero.lantern.state, Lantern.State.LANDED, "%s: thrown" % walking)
-		t.eq(_flat(hero.lantern.global_position).normalized().dot(heading) > 0.9999, true, "%s: lands where he faces" % walking)
-		hero.lantern.free()
-		hero.free()
-	world.free()
+		Input.action_release(&"move_up")
+		await _wait(t, 2)
+	_close(room)
 
-func test_stick_matches_the_keyboard(t) -> void:
-	var world := _world(t)
-	for pair in [
-		[[&"move_up", &"move_left"], Vector2(-0.7071, -0.7071)],
-		[[&"move_down", &"move_right"], Vector2(0.7071, 0.7071)],
-		[[&"move_up"], Vector2(0.0, -1.0)],
-		[[&"move_up"], Vector2(0.15, -0.98)],
-		[[&"move_right"], Vector2(0.98, -0.15)],
-	]:
-		var keyboard := await _hero(t, world)
-		await _hold(t, pair[0], 30)
-		var point := keyboard.global_position
-		var angle := _turned(keyboard)
-		keyboard.free()
-		var stick := await _hero(t, world)
-		await _hold_stick(t, pair[1].x, pair[1].y, 30)
-		t.eq(point.distance_to(stick.global_position) < 0.1, true, "%s: ends at %s, keys at %s" % [pair[1], stick.global_position, point])
-		t.eq(absf(_turned(stick) - angle) < 4.0, true, "%s: turned %s, keys %s" % [pair[1], _turned(stick), angle])
-		stick.free()
-	world.free()
+func test_hits_a_small_target_seven_metres_away(t) -> void:
+	var room := await _room(t)
+	var hero := _hero(room)
+	for degrees in [17.0, 73.0, 128.0, -41.0, -99.0, -152.0]:
+		room.restart()
+		await _wait(t, 2)
+		var target := hero.global_position + _heading(degrees) * 7.0
+		for i in 30:
+			Mouse.point_at(hero, target)
+			await t.physics_frame
+		Input.action_press(&"throw")
+		while _flat(hero.landing_marker.global_position).length() < 6.95 or not hero.landing_marker.visible:
+			Mouse.point_at(hero, target)
+			await t.physics_frame
+		Input.action_release(&"throw")
+		await _wait(t, 60)
+		t.eq(hero.lantern.state, Lantern.State.LANDED, "%s degrees: landed" % degrees)
+		t.eq(hero.lantern.global_position.distance_to(target) < SMALL_TARGET, true, "%s degrees: %s m off" % [degrees, hero.lantern.global_position.distance_to(target)])
+	_close(room)
 
-func test_half_a_stick_is_slower(t) -> void:
-	var world := _world(t)
-	var hero := await _hero(t, world)
-	await _hold_stick(t, 0.0, -0.6, 60)
-	var walked := -hero.global_position.z
-	t.eq(walked > 2.0 and walked < 3.0, true, "walks at half speed, %s m" % walked)
-	await _hold_stick(t, -0.6, 0.0, 30)
-	var turned := _turned(hero)
-	var full := rad_to_deg(hero.move_turn_rate) * 30 / Engine.physics_ticks_per_second
-	t.eq(turned > 0.45 * full and turned < 0.55 * full, true, "turns at about half speed, %s of %s" % [turned, full])
-	world.free()
+func test_left_mouse_button_throws_and_recalls(t) -> void:
+	var room := await _room(t)
+	var hero := _hero(room)
+	var spot := Vector2(1300, 400)
+	Mouse.move_to(t.root, spot)
+	Mouse.press(t.root, spot, MOUSE_BUTTON_LEFT, true)
+	await _wait(t, 30)
+	t.eq([hero.lantern.state, hero.landing_marker.visible], [Lantern.State.CARRIED, true], "winds up while held")
+	Mouse.press(t.root, spot, MOUSE_BUTTON_LEFT, false)
+	await _wait(t, 60)
+	t.eq(hero.lantern.state, Lantern.State.LANDED, "throws when released")
+	t.eq(absf(hero.lantern.global_position.distance_to(hero.global_position) - Lantern.throw_distance(0.5)) < 0.3, true, "as far as it was held")
+	Mouse.press(t.root, spot, MOUSE_BUTTON_LEFT, true)
+	await _wait(t, 40)
+	Mouse.press(t.root, spot, MOUSE_BUTTON_LEFT, false)
+	await _wait(t, 10)
+	t.eq([hero.lantern.state, hero.landing_marker.visible], [Lantern.State.CARRIED, false], "the next press recalls")
+	_close(room)
+
+func test_left_stick_moves_relative_to_his_facing(t) -> void:
+	var room := await _room(t)
+	var hero := _hero(room)
+	hero.rotation.y = deg_to_rad(37.0)
+	for push in [[Vector2(0, -1), 0.0, FULL_SPEED], [Vector2(1, 0), -90.0, FULL_SPEED], [Vector2(-1, 0), 90.0, FULL_SPEED], [Vector2(0, 1), 180.0, BACKWARD_SPEED], [Vector2(0, -0.6), 0.0, FULL_SPEED / 2.0]]:
+		var from := hero.global_position
+		_push_sticks(push[0])
+		await _wait(t, 60)
+		_push_sticks(Vector2.ZERO)
+		await _wait(t, 1)
+		var wanted: Vector3 = _heading(37.0 + push[1]) * push[2]
+		t.eq(_flat(hero.global_position - from).distance_to(wanted) < 0.15, true, "%s: went %s, wanted %s" % [push[0], _flat(hero.global_position - from), wanted])
+		hero.global_position = Vector3.ZERO
+	_push_sticks(Vector2(0.8, -0.8))
+	await _wait(t, 3)
+	t.eq(_flat(hero.velocity).length() < FULL_SPEED + 0.01, true, "no faster diagonally, %s m/s" % _flat(hero.velocity).length())
+	_close(room)
+
+func _screen_direction(hero: Player) -> Vector2:
+	var step := _forward(hero) * 0.1
+	return (hero.camera.unproject_position(hero.global_position + step) - hero.camera.unproject_position(hero.global_position)).normalized()
+
+func test_right_stick_points_him_across_the_screen(t) -> void:
+	var room := await _room(t)
+	var hero := _hero(room)
+	for i in 8:
+		var push := Vector2.RIGHT.rotated(TAU * i / 8.0)
+		_push_sticks(Vector2.ZERO, push)
+		await _wait(t, 2)
+		var off := rad_to_deg(absf(_screen_direction(hero).angle_to(push)))
+		t.eq(off < 6.0, true, "%s: %s degrees off on the screen" % [push, off])
+		await _wait(t, 60)
+		var seen: Vector2 = hero.camera.unproject_position(hero.global_position) - t.root.get_visible_rect().get_center()
+		t.eq(seen.dot(push) < -150.0, true, "%s: the view leans that way, he is %s px from the centre" % [push, seen])
+	var heading := _forward(hero)
+	_push_sticks(Vector2.ZERO)
+	await _wait(t, 60)
+	t.eq(_degrees_between(_forward(hero), heading) < 0.01, true, "keeps his heading when it is let go")
+	_close(room)
+
+func test_last_used_device_decides_the_facing(t) -> void:
+	var room := await _room(t)
+	var hero := _hero(room)
+	await _settle_towards(t, hero, _heading(37.0))
+	_push_sticks(Vector2.ZERO, Vector2(1, 0))
+	await _wait(t, 2)
+	_push_sticks(Vector2(0, -1))
+	await _wait(t, 20)
+	t.eq(absf(_screen_direction(hero).angle_to(Vector2.RIGHT)) < 0.1, true, "the cursor that is still there does nothing")
+	_push_sticks(Vector2.ZERO)
+	Mouse.face(hero, _heading(-120.0))
+	await _wait(t, 2)
+	t.eq(_degrees_between(_forward(hero), _heading(-120.0)) < 5.0, true, "moving the mouse takes over")
+	_close(room)
+
+func test_a_small_stick_wobble_does_not_take_over(t) -> void:
+	var room := await _room(t)
+	var hero := _hero(room)
+	await _settle_towards(t, hero, _heading(37.0))
+	_push_sticks(Vector2(0.1, 0.05), Vector2(-0.1, 0.1))
+	await _wait(t, 20)
+	t.eq(_degrees_between(_forward(hero), _heading(37.0)) < 0.5, true, "still faces the cursor")
+	Mouse.face(hero, _heading(-120.0))
+	await _wait(t, 2)
+	t.eq(_degrees_between(_forward(hero), _heading(-120.0)) < 5.0, true, "and follows it")
+	_close(room)

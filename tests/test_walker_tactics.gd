@@ -5,9 +5,10 @@ const REACTION_FRAMES := 18
 const WINDUP_LIMIT := 360
 const ATTACKING := [GreyWalker.State.WINDUP, GreyWalker.State.LUNGE]
 const MOVES: Array[StringName] = [&"move_left", &"move_right", &"move_up", &"move_down"]
-const WALKS: Array[StringName] = [&"move_up", &"move_down"]
-const TURNS: Array[StringName] = [&"move_left", &"move_right"]
-const TURN_FRAMES := [0, 15, 24, 60]
+const DODGES := [
+	[&"move_left"], [&"move_right"], [&"move_up"], [&"move_down"],
+	[&"move_up", &"move_left"], [&"move_up", &"move_right"], [&"move_down", &"move_left"], [&"move_down", &"move_right"],
+]
 
 func _room(t, hero_point: Vector3, walker_points: Array) -> Room:
 	var room: Room = load("res://tests/plain_room.tscn").instantiate()
@@ -318,7 +319,7 @@ func test_waits_on_an_island_it_cannot_leave(t) -> void:
 	t.eq(absf(place.x) < 1.6 and absf(place.z - 20.0) < 1.6, true, "stays on it, at %s" % place)
 	room.free()
 
-func _hearts_after_dodge(t, hero_point: Vector3, facing: float, walker_point: Vector3, dodge: Array, turn_frames := 0, in_corner := false) -> int:
+func _hearts_after_dodge(t, hero_point: Vector3, facing: float, walker_point: Vector3, dodge: Array, in_corner := false) -> int:
 	var room := _room(t, hero_point, [walker_point])
 	if in_corner:
 		_add_box(room, hero_point + Vector3(-0.65, 1, 0), Vector3(0.5, 2, 20))
@@ -329,24 +330,16 @@ func _hearts_after_dodge(t, hero_point: Vector3, facing: float, walker_point: Ve
 	await _until(t, walker, GreyWalker.State.WINDUP)
 	await _wait(t, REACTION_FRAMES)
 	_hold(dodge)
-	var frames := 0
-	while walker.state in ATTACKING:
-		await t.physics_frame
-		frames += 1
-		if frames == turn_frames:
-			_hold(dodge.slice(0, 1))
+	await _while_attacking(t, walker)
 	_hold([])
 	var hearts := hero.hearts
 	room.free()
 	return hearts
 
 func _can_dodge(t, hero_point: Vector3, facing: float, walker_point: Vector3, in_corner: bool) -> bool:
-	for turn_frames in TURN_FRAMES:
-		for walk in WALKS:
-			for turn in TURNS:
-				var dodge := [walk, turn] if turn_frames > 0 else [walk]
-				if await _hearts_after_dodge(t, hero_point, facing, walker_point, dodge, turn_frames, in_corner) == 3:
-					return true
+	for dodge in DODGES:
+		if await _hearts_after_dodge(t, hero_point, facing, walker_point, dodge, in_corner) == 3:
+			return true
 	return false
 
 func _check_dodges(t, hero_point: Vector3, walker_offset: Vector3, in_corner := false) -> void:

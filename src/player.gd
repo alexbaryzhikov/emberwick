@@ -7,6 +7,8 @@ enum Throw { NONE, AIMING, RELEASING }
 
 const MAX_HEARTS := 3
 const CAMERA_DISTANCE := 20.0
+const NEAREST_CURSOR := 0.4
+const STICK_NOTICED := 0.3
 const FALL_LIMIT := 4.0
 const GROUND_PROBE := 0.2
 const GRACE_SECONDS := 1.0
@@ -15,12 +17,12 @@ const LOST_HEART_ALPHA := 0.15
 const WARM := Color("f0b54a")
 const COOL := Color("6fb3b0")
 
+static var uses_gamepad := false
+
 @export var move_speed := 5.0
 @export var backward_speed := 2.5
-@export_range(0, 1440, 1, "radians_as_degrees") var move_turn_rate := deg_to_rad(200)
-@export_range(0, 1440, 1, "radians_as_degrees") var aim_turn_rate := deg_to_rad(180)
 @export var camera_smoothing := 6.0
-@export_range(0, 1) var camera_lean := 0.35
+@export_range(0, 1) var camera_lean := 0.45
 @export var release_time := 0.08
 @export var lantern: Lantern
 @export var pose: HeroPose
@@ -42,7 +44,8 @@ var _release_seconds := 0.0
 var _target: Vector3
 var _launch_velocity: Vector3
 var _start: Transform3D
-var _aim_point: Vector3
+var _lean := Vector3.ZERO
+var _fall_offset := Vector3.ZERO
 var _grace_left := 0.0
 
 func _ready() -> void:
@@ -52,6 +55,15 @@ func _ready() -> void:
 	_snap_camera()
 	if lantern and pose:
 		lantern.returned.connect(pose.catch_lantern)
+
+func _input(event: InputEvent) -> void:
+	notice_device(event)
+
+static func notice_device(event: InputEvent) -> void:
+	if event is InputEventMouse or event is InputEventKey:
+		uses_gamepad = false
+	elif event is InputEventJoypadButton or (event is InputEventJoypadMotion and absf(event.axis_value) > STICK_NOTICED):
+		uses_gamepad = true
 
 func reset_to_start() -> void:
 	global_transform = _start
@@ -81,16 +93,16 @@ func _set_grace(seconds: float) -> void:
 
 func _physics_process(delta: float) -> void:
 	_set_grace(_grace_left - delta)
-	var input := _move_input()
+	if camera:
+		_face_pointer()
 	_handle_throw(delta)
-	rotation.y += input.x * (move_turn_rate if _throw == Throw.NONE else aim_turn_rate) * delta
-	var walk_speed := input.y * (move_speed if input.y > 0.0 else backward_speed)
-	if _throw != Throw.NONE:
-		walk_speed = 0.0
+	var walk := _walk_velocity() if _throw == Throw.NONE else Vector3.ZERO
 	if _throw == Throw.AIMING:
 		_update_aim()
-	velocity = -global_basis.z * walk_speed + Vector3.UP * velocity.y + get_gravity() * delta
+	velocity = walk + Vector3.UP * velocity.y + get_gravity() * delta
+	var height := global_position.y
 	move_and_slide()
+	_fall_offset.y += height - global_position.y
 	if _is_on_safe_ground():
 		last_safe = global_position
 	elif global_position.y < last_safe.y - FALL_LIMIT:
@@ -98,7 +110,10 @@ func _physics_process(delta: float) -> void:
 	if lantern and pose:
 		_move_pose(delta)
 	if camera:
-		camera.global_position = camera.global_position.lerp(_camera_goal(), 1.0 - exp(-camera_smoothing * delta))
+		var progress := 1.0 - exp(-camera_smoothing * delta)
+		_lean = _lean.lerp(_lean_to_pointer(), progress)
+		_fall_offset = _fall_offset.lerp(Vector3.ZERO, progress)
+		_place_camera()
 
 func _is_on_safe_ground() -> bool:
 	if not is_on_floor() or not _is_centre_over_ground():
@@ -114,6 +129,7 @@ func _is_centre_over_ground() -> bool:
 	return not get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
 
 func _return_to_safe_spot() -> void:
+	_fall_offset += global_position - last_safe
 	global_position = last_safe
 	velocity = Vector3.ZERO
 	_cancel_throw()
@@ -186,7 +202,6 @@ func _stop_aiming() -> void:
 
 func _update_aim() -> void:
 	var landing := lantern.find_landing(_throw_target())
-	_aim_point = landing.point
 	if landing_marker:
 		_show_marker(landing)
 
@@ -201,30 +216,47 @@ func _show_marker(landing: Lantern.Landing) -> void:
 func _throw_target() -> Vector3:
 	return global_position - global_basis.z * Lantern.throw_distance(_held_seconds)
 
-func _move_input() -> Vector2:
-	var stick := Input.get_vector("move_right", "move_left", "move_down", "move_up", 0.0)
-	if stick.is_zero_approx():
-		return Vector2.ZERO
-	var stretched := stick * stick.length() / maxf(absf(stick.x), absf(stick.y))
-	return Vector2(_beyond_deadzone(stretched.x), _beyond_deadzone(stretched.y))
+func _walk_velocity() -> Vector3:
+	var input := Input.get_vector("move_left", "move_right", "move_up", "move_down")
+	return global_basis.x * input.x * move_speed + global_basis.z * input.y * (move_speed if input.y < 0.0 else backward_speed)
 
-func _beyond_deadzone(amount: float) -> float:
-	var deadzone := InputMap.action_get_deadzone("move_up")
-	return signf(amount) * clampf(inverse_lerp(deadzone, 1.0, absf(amount)), 0.0, 1.0)
+func _face_pointer() -> void:
+	var direction := _across_ground(_stick()) if uses_gamepad else _offset_to_cursor()
+	if direction.length() > NEAREST_CURSOR:
+		rotation.y = atan2(-direction.x, -direction.z)
 
-func _camera_goal() -> Vector3:
-	return global_position + _focus_lean() + camera.global_basis.z * CAMERA_DISTANCE
+func _stick() -> Vector2:
+	return Input.get_vector("aim_left", "aim_right", "aim_up", "aim_down")
 
-func _focus_lean() -> Vector3:
-	var target := global_position
-	if _throw != Throw.NONE or (lantern and lantern.state == Lantern.State.FLYING):
-		target = _aim_point
-	elif lantern and lantern.state != Lantern.State.CARRIED:
-		target = lantern.global_position
-	var offset := (target - global_position) * Vector3(1, 0, 1)
-	return offset.limit_length(Lantern.MAX_THROW) * camera_lean
+func _cursor() -> Vector2:
+	var screen := get_viewport().get_visible_rect()
+	return get_viewport().get_mouse_position().clamp(screen.position, screen.end)
+
+func _offset_to_cursor() -> Vector3:
+	var eye := _lean + camera.global_basis.z * CAMERA_DISTANCE
+	var ray := camera.project_ray_normal(_cursor())
+	return eye - ray * eye.y / ray.y
+
+func _pointer_from_center() -> Vector2:
+	if uses_gamepad:
+		return _stick()
+	var half_screen := get_viewport().get_visible_rect().size / 2.0
+	return (_cursor() - half_screen) / half_screen.y
+
+func _across_ground(half_screens: Vector2) -> Vector3:
+	var half_height := CAMERA_DISTANCE * tan(deg_to_rad(camera.fov) / 2.0)
+	var across_view := (camera.global_basis.x * half_screens.x - camera.global_basis.y * half_screens.y) * half_height
+	return across_view - camera.global_basis.z * across_view.y / camera.global_basis.z.y
+
+func _lean_to_pointer() -> Vector3:
+	return _across_ground(_pointer_from_center()) * camera_lean
+
+func _place_camera() -> void:
+	camera.global_position = global_position + _lean + _fall_offset + camera.global_basis.z * CAMERA_DISTANCE
 
 func _snap_camera() -> void:
 	if camera:
-		camera.global_position = global_position + camera.global_basis.z * CAMERA_DISTANCE
+		_lean = _lean_to_pointer()
+		_fall_offset = Vector3.ZERO
+		_place_camera()
 		camera.reset_physics_interpolation()

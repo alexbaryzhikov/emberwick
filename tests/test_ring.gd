@@ -58,8 +58,7 @@ func test_running_in_circles_is_cut_off(t) -> void:
 			break
 		if play.hero.global_position.distance_to(corners[next]) < 1.0:
 			next = (next + 1) % 4
-		Input.action_press(&"move_up")
-		play._steer(corners[next] - play.hero.global_position)
+		play.head_for(corners[next])
 		await t.physics_frame
 	t.eq(defeats[0], 1, "defeated within 30 s")
 	play.close()

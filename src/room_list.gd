@@ -32,21 +32,26 @@ static var times: Dictionary[String, float] = {}
 var _paths: Array[String] = []
 var _rows: Array[Control] = []
 var _selected := 0
+var _is_row_clicked := false
 
 static func format_time(seconds: float) -> String:
 	return "%d:%02d" % [int(seconds) / 60, int(seconds) % 60]
 
 func _ready() -> void:
+	Input.set_default_cursor_shape(Input.CURSOR_ARROW)
 	_add_rows(PUZZLES, puzzle_rows)
 	_add_rows(FIGHTS, fight_rows)
 	_select(maxi(_paths.find(last_room), 0))
+
+func _input(event: InputEvent) -> void:
+	Player.notice_device(event)
 
 func _physics_process(_delta: float) -> void:
 	if Input.is_action_just_pressed("list_up"):
 		_select(_selected - 1)
 	if Input.is_action_just_pressed("list_down"):
 		_select(_selected + 1)
-	if Input.is_action_just_pressed("throw"):
+	if Input.is_action_just_pressed("list_start") or (_is_row_clicked and Input.is_action_just_pressed("throw")):
 		get_tree().change_scene_to_file(selected_room())
 
 func selected_room() -> String:
@@ -61,6 +66,12 @@ func _select(index: int) -> void:
 		_rows[i].modulate = CHOSEN if i == _selected else OTHER
 		_rows[i].get_node("Cursor").text = ">" if i == _selected else ""
 
+func _point_at_row(event: InputEvent, index: int) -> void:
+	if event is InputEventMouse:
+		_select(index)
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+		_is_row_clicked = true
+
 func _add_rows(rooms: Dictionary[String, String], parent: Container) -> void:
 	for title in rooms:
 		var row := HBoxContainer.new()
@@ -68,6 +79,7 @@ func _add_rows(rooms: Dictionary[String, String], parent: Container) -> void:
 		row.add_child(_create_label("Cursor", "", 40))
 		row.add_child(_create_label("Title", title, 560))
 		row.add_child(_create_label("Time", shown_time(rooms[title]), 120))
+		row.gui_input.connect(_point_at_row.bind(_rows.size()))
 		parent.add_child(row)
 		_paths.append(rooms[title])
 		_rows.append(row)

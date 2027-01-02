@@ -6,6 +6,7 @@ class ErrorCounter extends Logger:
 		if error_type != ERROR_TYPE_WARNING:
 			count += 1
 
+const Mouse := preload("res://tests/mouse.gd")
 const FRAME_LIMIT := 1200
 const SCREEN := Vector2i(1920, 1080)
 var failures := 0
@@ -21,6 +22,7 @@ func eq(actual, expected, label := "") -> void:
 
 func _run(suite: Object, method: String) -> void:
 	finished = false
+	Mouse.center(root)
 	await suite.call(method, self)
 	finished = true
 

@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Mouse := preload("res://tests/mouse.gd")
 const FULL_HOLD := 52
 const LAUNCH_LIMIT := 6
 const FULL_THROW_LIMIT := 0.9
@@ -12,13 +13,14 @@ func _load_room(t, path := "res://tests/plain_room.tscn") -> Room:
 	var viewport := SubViewport.new()
 	viewport.size = Vector2i(1920, 1080)
 	t.root.add_child(viewport)
+	Mouse.center(viewport)
 	var room: Room = load(path).instantiate()
 	viewport.add_child(room)
 	await _wait(t, 3)
 	return room
 
 func _free_room(room: Room) -> void:
-	for action in [&"throw", &"move_left", &"move_up"]:
+	for action in [&"throw", &"move_up"]:
 		Input.action_release(action)
 	room.get_parent().free()
 
@@ -332,10 +334,10 @@ func test_he_can_turn_while_winding_up(t) -> void:
 	var room := await _load_room(t)
 	var hero := _hero(room)
 	await _hold(t, 20)
-	Input.action_press(&"move_left")
+	Mouse.face(hero, Vector3.LEFT)
+	await _wait(t, 1)
+	t.eq(absf(hero.rotation.y - PI / 2.0) < 0.02, true, "turned %s degrees" % rad_to_deg(hero.rotation.y))
 	await _wait(t, 20)
-	Input.action_release(&"move_left")
-	t.eq(hero.rotation.y > deg_to_rad(20), true, "turned %s degrees" % rad_to_deg(hero.rotation.y))
 	t.eq(_lean(hero) > 5.0, true, "still winding up")
 	_free_room(room)
 
@@ -383,10 +385,13 @@ func test_presses_during_the_release_do_nothing(t) -> void:
 func test_turning_during_the_release_keeps_the_marked_spot(t) -> void:
 	var room := await _load_room(t)
 	var hero := _hero(room)
-	Input.action_press(&"move_left")
 	await _hold(t, 40)
 	var marked := hero.landing_marker.global_position
+	Input.action_release(&"throw")
+	await _wait(t, 2)
+	Mouse.face(hero, Vector3.LEFT)
 	await _launch(t, hero)
+	t.eq(hero.rotation.y > 1.0, true, "turned")
 	await _fly(t, hero)
 	t.eq(hero.lantern.global_position.distance_to(marked) < 0.001, true, "lands at %s, marker was at %s" % [hero.lantern.global_position, marked])
 	_free_room(room)

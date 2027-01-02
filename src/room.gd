@@ -18,7 +18,10 @@ var _walkers: Array[GreyWalker]
 @onready var _gate_layer := gate.collision_layer if gate else 0
 
 func _ready() -> void:
+	Input.set_default_cursor_shape(Input.CURSOR_CROSS)
 	for node in find_children("*", "", true, false):
+		if node is Control:
+			node.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		if "light" in node:
 			node.light = light
 		if "grids" in node:

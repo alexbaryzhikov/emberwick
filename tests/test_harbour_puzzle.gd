@@ -1,5 +1,7 @@
 extends RefCounted
 
+const RoomPlay := preload("res://tests/room_play.gd")
+const ROOM := "res://rooms/harbour_puzzle.tscn"
 const PLAN_POSITIONS := {
 	"Bridge1": Vector3(1, 0, 0.75),
 	"Bridge2": Vector3(1, 0, 2.25),
@@ -9,19 +11,12 @@ const PLAN_POSITIONS := {
 	"Pillar": Vector3(0, 0, 3),
 }
 const ALL_LIT: Array[String] = ["Bridge1", "Bridge2", "Bridge3", "Bridge4", "Gate"]
-const MOVES: Array[StringName] = [&"move_left", &"move_right", &"move_up", &"move_down"]
-const FORWARD := Vector3(0, 0, 1)
 const GATE_FRONT := 6.65
-const FACING_DEGREES := 1.0
-const WALKING_DEGREES := 20.0
-const TURN_LIMIT := 120
-const RELEASE_FRAMES := 6
-const SETTLE_FRAMES := 20
 const PUSH_FRAMES := 60
-const WALK_LIMIT := 300
+const SETTLE_FRAMES := 20
 
 func _load_room(t) -> Room:
-	var room: Room = load("res://rooms/harbour_puzzle.tscn").instantiate()
+	var room: Room = load(ROOM).instantiate()
 	t.root.add_child(room)
 	return room
 
@@ -31,66 +26,6 @@ func _wait(t, frames: int) -> void:
 
 func _solid(room: Room, names: Array[String]) -> Array:
 	return names.map(func(name): return room.get_node(name).solid)
-
-func _angle_to(hero: Player, direction: Vector3) -> float:
-	return rad_to_deg((-hero.global_basis.z).signed_angle_to(direction * Vector3(1, 0, 1), Vector3.UP))
-
-func _steer(hero: Player, direction: Vector3) -> float:
-	var angle := _angle_to(hero, direction)
-	var degrees_per_frame := rad_to_deg(hero.move_turn_rate) / Engine.physics_ticks_per_second
-	var strength := lerpf(InputMap.action_get_deadzone(&"move_left"), 1.0, minf(absf(angle) / degrees_per_frame, 1.0))
-	_hold(&"move_left", angle > FACING_DEGREES, strength)
-	_hold(&"move_right", angle < -FACING_DEGREES, strength)
-	return absf(angle)
-
-func _hold(action: StringName, held: bool, strength := 1.0) -> void:
-	if held:
-		Input.action_press(action, strength)
-	else:
-		Input.action_release(action)
-
-func _face(t, hero: Player, direction: Vector3) -> void:
-	var frames := 0
-	while _steer(hero, direction) > FACING_DEGREES and frames < TURN_LIMIT:
-		await t.physics_frame
-		frames += 1
-	await _stop(t)
-	t.eq(frames < TURN_LIMIT, true, "faces %s, %s degrees off" % [direction, _angle_to(hero, direction)])
-
-func _stop(t) -> void:
-	for action in MOVES:
-		Input.action_release(action)
-	await _wait(t, 2)
-
-func _push_towards(t, hero: Player, direction: Vector3, frames: int) -> void:
-	await _face(t, hero, direction)
-	Input.action_press(&"move_up")
-	await _wait(t, frames)
-	await _stop(t)
-
-func _walk_to(t, hero: Player, goal: Vector3) -> void:
-	var frames := 0
-	while (goal - hero.global_position).slide(Vector3.UP).length() > 0.06 and frames < WALK_LIMIT:
-		_hold(&"move_up", _steer(hero, goal - hero.global_position) < WALKING_DEGREES)
-		await t.physics_frame
-		frames += 1
-	await _stop(t)
-	t.eq(frames < WALK_LIMIT, true, "reaches %s, stopped at %s" % [goal, hero.global_position])
-
-func _press_throw(t, hero: Player, frames: int) -> void:
-	Input.action_press(&"throw")
-	await _wait(t, frames)
-	Input.action_release(&"throw")
-	await _wait(t, RELEASE_FRAMES)
-	while hero.lantern.state in [Lantern.State.FLYING, Lantern.State.RETURNING]:
-		await t.physics_frame
-	await _wait(t, SETTLE_FRAMES)
-
-func _throw_at(t, hero: Player, target: Vector3) -> void:
-	await _face(t, hero, target - hero.global_position)
-	var distance := hero.global_position.distance_to(target)
-	var strength := inverse_lerp(Lantern.MIN_THROW, Lantern.MAX_THROW, distance)
-	await _press_throw(t, hero, roundi(strength * Lantern.FULL_THROW_SECONDS * Engine.physics_ticks_per_second))
 
 func test_layout_matches_rules(t) -> void:
 	var room := _load_room(t)
@@ -114,61 +49,53 @@ func test_pillar_lights_everything(t) -> void:
 	room.free()
 
 func test_plays_from_start_to_exit(t) -> void:
-	var room := _load_room(t)
-	var hero: Player = room.get_node("Hero")
-	var rubble: Remembered = room.get_node("Rubble")
+	var play := RoomPlay.new(t, ROOM)
+	var hero: Player = play.hero
 	var started := Engine.get_physics_frames()
-	await _wait(t, 5)
-	await _push_towards(t, hero, FORWARD, 2 * PUSH_FRAMES)
+	await play.wait(5)
+	await play.push(Vector3.BACK, 2 * PUSH_FRAMES)
 	t.eq(hero.global_position.z < -8.0, true, "rubble blocks the corridor, hero at %s" % hero.global_position)
-	await _press_throw(t, hero, 2)
-	t.eq(rubble.solid, false, "light removes the rubble")
-	await _walk_to(t, hero, Vector3(1, 0, -5))
-	await _press_throw(t, hero, 2)
-	t.eq([hero.lantern.state, rubble.solid], [Lantern.State.CARRIED, true], "recalled, rubble is back")
-	await _walk_to(t, hero, Vector3(1, 0, -2.5))
-	await _throw_at(t, hero, PLAN_POSITIONS["Pillar"])
-	t.eq(_solid(room, ALL_LIT), [true, true, true, true, true], "pillar throw lights everything")
-	await _walk_to(t, hero, Vector3(1, 0, 0.5))
-	await _walk_to(t, hero, Vector3(1, 0, 6))
-	await _push_towards(t, hero, FORWARD, PUSH_FRAMES)
+	await play.throw_at(hero.global_position + Vector3.BACK * Lantern.MIN_THROW)
+	t.eq(play.is_solid("Rubble"), false, "light removes the rubble")
+	await play.walk_to(Vector3(1, 0, -5))
+	await play.recall()
+	t.eq(play.is_solid("Rubble"), true, "rubble is back")
+	await play.walk_to(Vector3(1, 0, -2.5))
+	await play.throw_at(PLAN_POSITIONS["Pillar"])
+	t.eq(play.solid(ALL_LIT), [true, true, true, true, true], "pillar throw lights everything")
+	await play.walk_to(Vector3(1, 0, 0.5))
+	await play.walk_to(Vector3(1, 0, 6))
+	await play.push(Vector3.BACK, PUSH_FRAMES)
 	t.eq(hero.global_position.z < GATE_FRONT, true, "gate blocks, hero at %s" % hero.global_position)
-	await _press_throw(t, hero, 2)
-	t.eq(_solid(room, ALL_LIT), [false, false, false, false, false], "recall removes the bridge and the gate")
+	await play.recall()
+	t.eq(play.solid(ALL_LIT), [false, false, false, false, false], "recall removes the bridge and the gate")
 	t.eq(hero.is_on_floor() and absf(hero.global_position.y) < 0.02, true, "hero waits safely at the gate, at %s" % hero.global_position)
-	t.eq(room.result.visible, false, "not done yet")
-	await _walk_to(t, hero, room.exit.global_position)
+	t.eq(play.room.result.visible, false, "not done yet")
+	await play.walk_to(play.room.exit.global_position)
 	var seconds := (Engine.get_physics_frames() - started) / 60.0
-	t.eq(room.result.visible, true, "done")
-	t.eq(absf(room.elapsed - seconds) < 0.5, true, "took %s s, shows %s s" % [seconds, room.elapsed])
-	t.eq(room.result.text, "done\n0:%02d" % int(room.elapsed), "shows the time")
-	var shown: String = room.result.text
-	await _wait(t, 90)
-	t.eq(room.result.text, shown, "time stops at the exit")
-	t.eq(hero.hearts, Player.MAX_HEARTS, "no heart lost")
-	room.free()
+	t.eq(absf(play.room.elapsed - seconds) < 0.5, true, "took %s s, shows %s s" % [seconds, play.room.elapsed])
+	play.check_finished()
+	var shown: String = play.room.result.text
+	await play.wait(80)
+	t.eq(play.room.result.text, shown, "time stops at the exit")
+	play.close()
 
-func test_crosses_the_bridge_with_one_small_turn(t) -> void:
-	var room := _load_room(t)
-	var hero: Player = room.get_node("Hero")
-	hero.global_position = Vector3(0, 0, -3)
-	room.light.position = PLAN_POSITIONS["Pillar"]
-	room.light.radius = Lantern.LIGHT_RADIUS
-	await _wait(t, SETTLE_FRAMES)
-	Input.action_press(&"move_left")
-	await _wait(t, 3)
-	await _stop(t)
-	var turned := _angle_to(hero, FORWARD)
-	t.eq(absf(turned) > 5.0 and absf(turned) < 12.0, true, "a small turn, %s degrees" % turned)
+func test_crosses_the_bridge_at_an_angle_with_a_still_mouse(t) -> void:
+	var play := RoomPlay.new(t, ROOM)
+	await play.place(Vector3(0, 0, -3))
+	await play.shine(PLAN_POSITIONS["Pillar"])
+	for i in SETTLE_FRAMES:
+		play.hero._snap_camera()
+		await play.face(Vector3(1.25, 0, 6.5) - play.hero.global_position)
 	Input.action_press(&"move_up")
 	var lowest := 0.0
 	for i in 2 * PUSH_FRAMES:
 		await t.physics_frame
-		lowest = minf(lowest, hero.global_position.y)
-	await _stop(t)
+		lowest = minf(lowest, play.hero.global_position.y)
+	await play.stop()
 	t.eq(lowest > -0.02, true, "stays on the bridge, lowest at %s" % lowest)
-	t.eq(hero.global_position.z > 6.0 and hero.global_position.z < GATE_FRONT, true, "reaches the gate, at %s" % hero.global_position)
-	room.free()
+	t.eq(play.hero.global_position.z > 6.0 and play.hero.global_position.z < GATE_FRONT, true, "reaches the gate, at %s" % play.hero.global_position)
+	play.close()
 
 func test_restart_clears_the_result(t) -> void:
 	var room := _load_room(t)

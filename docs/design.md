@@ -22,22 +22,25 @@ The feeling to protect is Little Big Adventure's: approachable, a charismatic he
 
 ## Controls
 
-| Action | Keyboard | Gamepad |
+| Action | Mouse and keyboard | Gamepad |
 |---|---|---|
+| Face | Mouse cursor | Right stick |
 | Walk forwards / backwards | W / S, or up / down arrows | Left stick up / down |
-| Turn left / right | A / D, or left / right arrows | Left stick left / right |
-| Throw (hold to aim farther) / recall | Space | A |
+| Step left / right | A / D, or left / right arrows | Left stick left / right |
+| Throw (hold to aim farther) / recall | Left mouse button, or Space | A |
 | Talk, pick up, use | E | X |
 | Restart the room | R | Back |
 | Back to the room list | Esc | Start |
 
-The prototype opens on a list of test rooms. Up and down choose a room, and the throw button starts it.
+The prototype opens on a list of test rooms. Pointing at a room with the mouse chooses it and a click starts it. Up and down choose too, and Space or A starts the room.
 
-While the controls are being tuned, every room has a turn speed slider in the bottom left corner, moved with the mouse, from 100 to 720 degrees per second. It sets the turning speed while standing or walking, not while aiming. The choice lasts until the game is closed.
+The hero always faces the cursor: the spot on the ground under it, at the height of his feet. He turns at once, walking or aiming. Within 0.4 m of his feet the cursor doesn't turn him, so he never spins. On a gamepad the right stick points him across the screen, and he keeps his heading when it's let go. Whichever device was used last decides.
 
-The controls follow the hero, not the screen: forwards is always where he faces. He backs up without turning around, slower than he walks. Turning is at full speed the moment it's pressed and stops the moment it's released. He can turn while standing still or walking. The camera never turns with him.
+Walking follows the hero, not the screen: forwards is always where he faces. He walks and steps sideways at 5 m/s, also diagonally, and backs up at 2.5 m/s. He starts and stops at once.
 
-The lantern flies in the direction the hero faces. Holding the button shows where it will land. While it's held, the hero stands still, and left and right turn him a little more slowly for a precise aim.
+The camera never turns. It stays with the hero and leans towards the cursor, in proportion to the cursor's distance from the centre of the screen, so the whole throwing range can be reached in every direction. Only the lean is smoothed, along with the way back after a fall. With a still mouse the view is still, and he walks in straight lines, sideways too.
+
+The lantern flies in the direction the hero faces. Holding the button shows where it will land. While it's held, the hero stands still and still faces the cursor.
 
 The longer the button is held, the further he leans back and the higher he draws the lantern up behind him. At full strength, after 0.8 seconds, he trembles with the strain. Letting go whips the lantern out of his hand within a tenth of a second, towards the spot that was marked at that moment. He follows through and straightens up, and can already walk again. Pressing again before the lantern lands does nothing.
 

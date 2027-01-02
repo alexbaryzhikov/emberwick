@@ -1,10 +1,11 @@
 extends RefCounted
 
+const Mouse := preload("res://tests/mouse.gd")
 const PUZZLE := "res://rooms/harbour_puzzle.tscn"
 const FIGHT := "res://rooms/first_fight.tscn"
 const WINDOWS: Array[Vector2i] = [Vector2i(1920, 1080), Vector2i(1280, 720), Vector2i(1024, 768), Vector2i(960, 540), Vector2i(2560, 1080)]
 const SMALLEST_FONT := 24
-const ACTIONS: Array[StringName] = [&"list_up", &"list_down", &"throw", &"leave_room", &"restart_room"]
+const ACTIONS: Array[StringName] = [&"list_up", &"list_down", &"list_start", &"throw", &"leave_room", &"restart_room"]
 
 func _open_list(t) -> RoomList:
 	RoomList.times.clear()
@@ -19,9 +20,28 @@ func _open(t, path: String) -> Node:
 	return scene
 
 func _close(t) -> void:
+	_press_space(false)
 	for action in ACTIONS:
 		Input.action_release(action)
 	t.current_scene.free()
+
+func _press_space(pressed: bool) -> void:
+	var event := InputEventKey.new()
+	event.keycode = KEY_SPACE
+	event.physical_keycode = KEY_SPACE
+	event.pressed = pressed
+	Input.parse_input_event(event)
+	Input.flush_buffered_events()
+
+func _row_spot(list: RoomList, path: String) -> Vector2:
+	var rows := list.puzzle_rows.get_children() + list.fight_rows.get_children()
+	var index := (RoomList.PUZZLES.values() + RoomList.FIGHTS.values()).find(path)
+	return rows[index].get_global_rect().get_center()
+
+func _click(t, spot: Vector2, held_frames: int) -> void:
+	Mouse.press(t.root, spot, MOUSE_BUTTON_LEFT, true)
+	await _wait(t, held_frames)
+	Mouse.press(t.root, spot, MOUSE_BUTTON_LEFT, false)
 
 func _wait(t, frames: int) -> void:
 	for i in frames:
@@ -124,17 +144,17 @@ func test_throw_starts_the_chosen_room_and_throws_nothing(t) -> void:
 		var list := await _open_list(t)
 		while list.selected_room() != FIGHT:
 			await _tap(t, &"list_down")
-		Input.action_press(&"throw")
+		_press_space(true)
 		await _wait(t, held_frames)
 		if held_frames == 0:
-			Input.action_release(&"throw")
+			_press_space(false)
 		while _path(t) != FIGHT:
 			await t.physics_frame
 		var lantern: Lantern = t.current_scene.get_node("Lantern")
 		var marker: Node3D = t.current_scene.get_node("Hero/LandingMarker")
 		for i in 60:
 			if i == 30:
-				Input.action_release(&"throw")
+				_press_space(false)
 			await t.physics_frame
 			t.eq([lantern.state, marker.visible], [Lantern.State.CARRIED, false], "held %d frames, frame %d in the room" % [held_frames, i])
 		await _tap(t, &"throw")
@@ -142,19 +162,92 @@ func test_throw_starts_the_chosen_room_and_throws_nothing(t) -> void:
 		t.eq(lantern.state, Lantern.State.FLYING, "a new press throws")
 		_close(t)
 
+func test_hovering_a_room_chooses_it(t) -> void:
+	var list := await _open_list(t)
+	for path in RoomList.PUZZLES.values() + RoomList.FIGHTS.values():
+		Mouse.move_to(t.root, _row_spot(list, path))
+		await _wait(t, 1)
+		t.eq(list.selected_room(), path, "under the cursor")
+	Mouse.move_to(t.root, Vector2(20, 20))
+	await _wait(t, 1)
+	t.eq(list.selected_room(), RoomList.FIGHTS.values()[-1], "moving off the list keeps it")
+	await _tap(t, &"list_up")
+	t.eq(list.selected_room(), RoomList.FIGHTS.values()[-2], "the keys go on from there")
+	_close(t)
+
+func test_a_resting_cursor_does_not_choose(t) -> void:
+	var list := await _open_list(t)
+	Mouse.move_to(t.root, _row_spot(list, FIGHT))
+	t.current_scene.free()
+	RoomList.last_room = PUZZLE
+	list = await _open(t, RoomList.SCENE)
+	await _wait(t, 10)
+	t.eq(list.selected_room(), PUZZLE, "the last room stays chosen")
+	await _tap(t, &"list_down")
+	await _wait(t, 10)
+	t.eq(list.selected_room(), RoomList.PUZZLES.values()[1], "and the keys still choose")
+	_close(t)
+
+func test_clicking_a_room_starts_it_and_throws_nothing(t) -> void:
+	for held_frames in [0, 1, 40]:
+		for path in [PUZZLE, FIGHT]:
+			var list := await _open_list(t)
+			var spot := _row_spot(list, path)
+			_click(t, spot, held_frames)
+			while _path(t) != path:
+				await t.physics_frame
+			var lantern: Lantern = t.current_scene.get_node("Lantern")
+			var marker: Node3D = t.current_scene.get_node("Hero/LandingMarker")
+			for i in 60:
+				await t.physics_frame
+				t.eq([lantern.state, marker.visible], [Lantern.State.CARRIED, false], "held %d frames, frame %d in the room" % [held_frames, i])
+			_click(t, spot, 2)
+			await _wait(t, 12)
+			t.eq(lantern.state, Lantern.State.FLYING, "a new click throws")
+			_close(t)
+
+func test_a_room_started_on_a_gamepad_ignores_the_cursor(t) -> void:
+	for uses_gamepad in [true, false]:
+		await _open_list(t)
+		Mouse.move_to(t.root, Vector2(1700, 200))
+		if uses_gamepad:
+			for pressed in [true, false]:
+				var event := InputEventJoypadButton.new()
+				event.button_index = JOY_BUTTON_A
+				event.pressed = pressed
+				Input.parse_input_event(event)
+				Input.flush_buffered_events()
+				await _wait(t, 2)
+		else:
+			_press_space(true)
+		while _path(t) != PUZZLE:
+			await t.physics_frame
+		await _wait(t, 5)
+		var start: Transform3D = t.current_scene.get_node("Hero")._start
+		var turned := rad_to_deg((-t.current_scene.get_node("Hero").global_basis.z).angle_to(-start.basis.z))
+		t.eq(turned < 0.1, uses_gamepad, "gamepad %s: turned %s degrees to the cursor" % [uses_gamepad, turned])
+		_close(t)
+
+func test_clicking_beside_the_rooms_starts_nothing(t) -> void:
+	var list := await _open_list(t)
+	_click(t, Vector2(20, 20), 2)
+	await _wait(t, 20)
+	t.eq([_path(t), list.selected_room()], [RoomList.SCENE, PUZZLE], "still in the list")
+	_close(t)
+
 func test_leaving_a_room_starts_nothing(t) -> void:
 	for held_first in [true, false]:
 		await _open(t, FIGHT)
 		if held_first:
-			Input.action_press(&"throw")
+			_press_space(true)
 			await _wait(t, 10)
 		Input.action_press(&"leave_room")
-		Input.action_press(&"throw")
+		_press_space(true)
 		while _path(t) != RoomList.SCENE:
 			await t.physics_frame
 		for i in 40:
 			if i == 20:
-				Input.action_release(&"throw")
+				_press_space(false)
 				Input.action_release(&"leave_room")
 			await t.physics_frame
 			t.eq(_path(t), RoomList.SCENE, "stays in the list, frame %d" % i)

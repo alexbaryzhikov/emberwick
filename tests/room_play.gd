@@ -1,10 +1,9 @@
 extends RefCounted
 
+const Mouse := preload("res://tests/mouse.gd")
 const MOVES: Array[StringName] = [&"move_left", &"move_right", &"move_up", &"move_down"]
 const FACING_DEGREES := 1.0
-const WALKING_DEGREES := 20.0
 const ARRIVED := 0.08
-const TURN_LIMIT := 120
 const WALK_LIMIT := 300
 const RELEASE_FRAMES := 6
 const SETTLE_FRAMES := 18
@@ -42,12 +41,13 @@ func is_solid(name: String) -> bool:
 	return room.get_node(name).solid
 
 func face(direction: Vector3) -> void:
-	var frames := 0
-	while _steer(direction) > FACING_DEGREES and frames < TURN_LIMIT:
-		await t.physics_frame
-		frames += 1
-	await stop()
-	t.eq(frames < TURN_LIMIT, true, "faces %s" % direction)
+	Mouse.face(hero, direction)
+	await t.physics_frame
+	t.eq(rad_to_deg((-hero.global_basis.z).angle_to(direction * Vector3(1, 0, 1))) < FACING_DEGREES, true, "faces %s" % direction)
+
+func head_for(point: Vector3) -> void:
+	Mouse.face(hero, point - hero.global_position)
+	Input.action_press(&"move_up")
 
 func stop() -> void:
 	for action in MOVES:
@@ -57,26 +57,35 @@ func stop() -> void:
 func walk_to(goal: Vector3) -> void:
 	var frames := 0
 	while (goal - hero.global_position).slide(Vector3.UP).length() > ARRIVED and frames < WALK_LIMIT:
-		_hold(&"move_up", _steer(goal - hero.global_position) < WALKING_DEGREES)
+		head_for(goal)
 		await t.physics_frame
 		frames += 1
 	await stop()
 	t.eq(frames < WALK_LIMIT, true, "reaches %s, stopped at %s" % [goal, hero.global_position])
 
 func push(direction: Vector3, frames: int) -> void:
-	await face(direction)
-	Input.action_press(&"move_up")
-	await wait(frames)
+	for i in frames:
+		head_for(hero.global_position + direction)
+		await t.physics_frame
 	await stop()
 
 func throw_at(target: Vector3) -> void:
-	await face(target - hero.global_position)
-	var strength := inverse_lerp(Lantern.MIN_THROW, Lantern.MAX_THROW, hero.global_position.distance_to(target))
-	await _press_throw(clampi(roundi(strength * Lantern.FULL_THROW_SECONDS * Engine.physics_ticks_per_second), 1, 60))
+	await aim_and_throw(target)
 	t.eq(hero.lantern.state, Lantern.State.LANDED, "lands near %s" % target)
 
+func aim_and_throw(target: Vector3) -> void:
+	await face(target - hero.global_position)
+	var strength := inverse_lerp(Lantern.MIN_THROW, Lantern.MAX_THROW, hero.global_position.distance_to(target))
+	Input.action_press(&"throw")
+	for i in clampi(roundi(strength * Lantern.FULL_THROW_SECONDS * Engine.physics_ticks_per_second), 1, 60):
+		Mouse.face(hero, target - hero.global_position)
+		await t.physics_frame
+	await _let_go()
+
 func recall() -> void:
-	await _press_throw(2)
+	Input.action_press(&"throw")
+	await wait(2)
+	await _let_go()
 	t.eq(hero.lantern.state, Lantern.State.CARRIED, "recalled")
 
 func recall_and_run() -> void:
@@ -134,23 +143,7 @@ func check_finished() -> void:
 func _distances() -> Array:
 	return range(roundi((Lantern.MAX_THROW - Lantern.MIN_THROW) / DISTANCE_STEP) + 1).map(func(i): return Lantern.MIN_THROW + i * DISTANCE_STEP)
 
-func _steer(direction: Vector3) -> float:
-	var angle := rad_to_deg((-hero.global_basis.z).signed_angle_to(direction * Vector3(1, 0, 1), Vector3.UP))
-	var degrees_per_frame := rad_to_deg(hero.move_turn_rate) / Engine.physics_ticks_per_second
-	var strength := lerpf(InputMap.action_get_deadzone(&"move_left"), 1.0, minf(absf(angle) / degrees_per_frame, 1.0))
-	_hold(&"move_left", angle > FACING_DEGREES, strength)
-	_hold(&"move_right", angle < -FACING_DEGREES, strength)
-	return absf(angle)
-
-func _hold(action: StringName, held: bool, strength := 1.0) -> void:
-	if held:
-		Input.action_press(action, strength)
-	else:
-		Input.action_release(action)
-
-func _press_throw(frames: int) -> void:
-	Input.action_press(&"throw")
-	await wait(frames)
+func _let_go() -> void:
 	Input.action_release(&"throw")
 	await wait(RELEASE_FRAMES)
 	while hero.lantern.state in [Lantern.State.FLYING, Lantern.State.RETURNING]:

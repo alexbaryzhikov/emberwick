@@ -73,7 +73,7 @@ func fight_to_the_end() -> void:
 		hero.hearts = Player.MAX_HEARTS
 		var target := _best_target()
 		if target and hero.lantern.state == Lantern.State.CARRIED:
-			await _throw_towards(target.global_position)
+			await aim_and_throw(_reachable(target.global_position))
 		elif hero.lantern.state == Lantern.State.LANDED and not _holds_anyone() and not _is_anyone_moving():
 			await recall()
 		elif hero.lantern.state == Lantern.State.CARRIED:
@@ -91,8 +91,7 @@ func go_to(goal: Vector3) -> void:
 	var frames := 0
 	while (goal - hero.global_position).slide(Vector3.UP).length() > 0.5 and frames < WALK_LIMIT * 3:
 		grid.refresh(room.light)
-		var turn := grid.next_turn(hero.global_position, goal)
-		_hold(&"move_up", _steer(turn - hero.global_position) < WALKING_DEGREES)
+		head_for(grid.next_turn(hero.global_position, goal))
 		await t.physics_frame
 		frames += 1
 	await stop()
@@ -216,16 +215,11 @@ func _step_closer() -> void:
 	if nearest and nearest.global_position.distance_to(hero.global_position) > THROW_SPACE:
 		var grid: WalkGrid = room.grids.values()[0]
 		grid.refresh(room.light)
-		var way := grid.next_turn(hero.global_position, grid.nearest_point(nearest.global_position, grid.area_at(hero.global_position))) - hero.global_position
-		_hold(&"move_up", way.length() > 0.5 and _steer(way) < WALKING_DEGREES)
+		var turn := grid.next_turn(hero.global_position, grid.nearest_point(nearest.global_position, grid.area_at(hero.global_position)))
+		if turn.distance_to(hero.global_position) > 0.5:
+			head_for(turn)
 	await wait(1)
 	Input.action_release(&"move_up")
 
 func _holds_anyone() -> bool:
 	return walkers().any(func(walker): return walker.state == GreyWalker.State.CALMED)
-
-func _throw_towards(point: Vector3) -> void:
-	var target := _reachable(point)
-	await face(target - hero.global_position)
-	var strength := inverse_lerp(Lantern.MIN_THROW, Lantern.MAX_THROW, hero.global_position.distance_to(target))
-	await _press_throw(clampi(roundi(strength * Lantern.FULL_THROW_SECONDS * Engine.physics_ticks_per_second), 1, 60))
