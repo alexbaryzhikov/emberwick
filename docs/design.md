@@ -24,11 +24,14 @@ The feeling to protect is Little Big Adventure's: approachable, a charismatic he
 
 | Action | Keyboard | Gamepad |
 |---|---|---|
-| Move | WASD / arrows | Left stick |
+| Walk forwards / backwards | W / S, or up / down arrows | Left stick up / down |
+| Turn left / right | A / D, or left / right arrows | Left stick left / right |
 | Throw (hold to aim farther) / recall | Space | A |
 | Talk, pick up, use | E | X |
 
-The lantern flies in the direction the hero faces. Holding the button shows where it will land. While it's held, the hero stands still and the movement controls turn him smoothly, so aiming isn't limited to eight directions.
+The controls follow the hero, not the screen: forwards is always where he faces. He backs up without turning around, slower than he walks. Turning starts gently and speeds up while it's held, so a tap corrects his direction by a few degrees and a longer press turns him right around. He can turn while standing still or walking. The camera never turns with him.
+
+The lantern flies in the direction the hero faces. Holding the button shows where it will land. While it's held, the hero stands still, and left and right turn him more slowly for a precise aim.
 
 ## The lantern
 

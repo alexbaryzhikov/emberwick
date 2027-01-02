@@ -3,6 +3,7 @@ extends RefCounted
 const FAR_AWAY := Vector3(0, 0, 50)
 const SWEEP_FRAMES := 18
 const FALL_FRAMES := 90
+const WALKS_TO_FORWARD := { &"move_up": PI, &"move_down": 0.0 }
 const PAST := LightField.Mode.PAST_ONLY
 const PRESENT := LightField.Mode.PRESENT_ONLY
 
@@ -216,34 +217,41 @@ func test_fall_returns_to_safe_spot(t) -> void:
 	world.free()
 
 func test_walking_off_a_ledge_returns_to_stable_ground(t) -> void:
-	var world := _world(t)
-	_ground(world, -10, 0)
-	var hero := _hero(world, Vector3(0, 0, -1.03))
-	await _wait(t, 5)
-	Input.action_press("move_down")
-	while hero.global_position.y > -1.0:
-		await t.physics_frame
-	Input.action_release("move_down")
-	await _wait(t, 2 * FALL_FRAMES)
-	t.eq(hero.is_on_floor(), true, "stays on the ledge")
-	t.eq(hero.global_position.distance_to(hero.last_safe) < 0.01, true, "at the safe spot")
-	world.free()
+	for walk in WALKS_TO_FORWARD:
+		var world := _world(t)
+		_ground(world, -10, 0)
+		var hero := _hero(world, Vector3(0, 0, -1.03))
+		hero.rotation.y = WALKS_TO_FORWARD[walk]
+		await _wait(t, 5)
+		Input.action_press(walk)
+		while hero.global_position.y > -1.0:
+			await t.physics_frame
+		Input.action_release(walk)
+		await _wait(t, 2 * FALL_FRAMES)
+		t.eq(hero.is_on_floor(), true, "%s: stays on the ledge" % walk)
+		t.eq(hero.global_position.distance_to(hero.last_safe) < 0.01, true, "%s: at the safe spot" % walk)
+		world.free()
 
-func test_slipping_off_a_rim_does_not_repeat(t) -> void:
+func _check_slipping(t, walk: StringName) -> void:
 	for degrees in [0, 15, 30, 45, 60]:
 		var world := _world(t)
 		_ground(world, -10, 0)
 		var hero := _hero(world, Vector3(0, 0, -1.2))
+		hero.rotation.y = WALKS_TO_FORWARD[walk] + deg_to_rad(degrees)
 		await _wait(t, 5)
-		Input.action_press("move_down", cos(deg_to_rad(degrees)))
-		Input.action_press("move_right", sin(deg_to_rad(degrees)))
+		Input.action_press(walk)
 		await _wait(t, FALL_FRAMES)
-		Input.action_release("move_down")
-		Input.action_release("move_right")
+		Input.action_release(walk)
 		await _wait(t, FALL_FRAMES)
-		t.eq(hero.is_on_floor(), true, "%s degrees: stands again, at %s" % [degrees, hero.global_position])
-		t.eq(hero.last_safe.z <= 0.0, true, "%s degrees: safe spot is over the ground, at %s" % [degrees, hero.last_safe])
+		t.eq(hero.is_on_floor(), true, "%s at %s degrees: stands again, at %s" % [walk, degrees, hero.global_position])
+		t.eq(hero.last_safe.z <= 0.0, true, "%s at %s degrees: safe spot is over the ground, at %s" % [walk, degrees, hero.last_safe])
 		world.free()
+
+func test_slipping_off_a_rim_does_not_repeat(t) -> void:
+	await _check_slipping(t, &"move_up")
+
+func test_backing_off_a_rim_does_not_repeat(t) -> void:
+	await _check_slipping(t, &"move_down")
 
 func test_falling_keeps_the_lantern_state(t) -> void:
 	var world := _world(t)

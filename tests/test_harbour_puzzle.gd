@@ -12,7 +12,9 @@ const ALL_LIT: Array[String] = ["Bridge1", "Bridge2", "Bridge3", "Bridge4", "Gat
 const MOVES: Array[StringName] = [&"move_left", &"move_right", &"move_up", &"move_down"]
 const FORWARD := Vector3(0, 0, 1)
 const GATE_FRONT := 6.65
-const TURN_FRAMES := 12
+const FACING_DEGREES := 1.0
+const WALKING_DEGREES := 20.0
+const TURN_LIMIT := 120
 const SETTLE_FRAMES := 20
 const PUSH_FRAMES := 60
 const WALK_LIMIT := 300
@@ -29,15 +31,28 @@ func _wait(t, frames: int) -> void:
 func _solid(room: Room, names: Array[String]) -> Array:
 	return names.map(func(name): return room.get_node(name).solid)
 
-func _steer(hero: Player, direction: Vector3) -> void:
-	var right := hero.camera.global_basis.x
-	var flat := (direction * Vector3(1, 0, 1)).normalized()
-	_push_stick(&"move_left", &"move_right", flat.dot(right))
-	_push_stick(&"move_down", &"move_up", flat.dot(Vector3.UP.cross(right)))
+func _angle_to(hero: Player, direction: Vector3) -> float:
+	return rad_to_deg((-hero.global_basis.z).signed_angle_to(direction * Vector3(1, 0, 1), Vector3.UP))
 
-func _push_stick(negative: StringName, positive: StringName, amount: float) -> void:
-	Input.action_press(positive, maxf(amount, 0.0))
-	Input.action_press(negative, maxf(-amount, 0.0))
+func _steer(hero: Player, direction: Vector3) -> float:
+	var angle := _angle_to(hero, direction)
+	_hold(&"move_left", angle > FACING_DEGREES)
+	_hold(&"move_right", angle < -FACING_DEGREES)
+	return absf(angle)
+
+func _hold(action: StringName, held: bool) -> void:
+	if held:
+		Input.action_press(action)
+	else:
+		Input.action_release(action)
+
+func _face(t, hero: Player, direction: Vector3) -> void:
+	var frames := 0
+	while _steer(hero, direction) > FACING_DEGREES and frames < TURN_LIMIT:
+		await t.physics_frame
+		frames += 1
+	await _stop(t)
+	t.eq(frames < TURN_LIMIT, true, "faces %s, %s degrees off" % [direction, _angle_to(hero, direction)])
 
 func _stop(t) -> void:
 	for action in MOVES:
@@ -45,14 +60,15 @@ func _stop(t) -> void:
 	await _wait(t, 2)
 
 func _push_towards(t, hero: Player, direction: Vector3, frames: int) -> void:
-	_steer(hero, direction)
+	await _face(t, hero, direction)
+	Input.action_press(&"move_up")
 	await _wait(t, frames)
 	await _stop(t)
 
 func _walk_to(t, hero: Player, goal: Vector3) -> void:
 	var frames := 0
 	while (goal - hero.global_position).slide(Vector3.UP).length() > 0.06 and frames < WALK_LIMIT:
-		_steer(hero, goal - hero.global_position)
+		_hold(&"move_up", _steer(hero, goal - hero.global_position) < WALKING_DEGREES)
 		await t.physics_frame
 		frames += 1
 	await _stop(t)
@@ -68,12 +84,10 @@ func _press_throw(t, hero: Player, frames: int) -> void:
 	await _wait(t, SETTLE_FRAMES)
 
 func _throw_at(t, hero: Player, target: Vector3) -> void:
-	await _push_towards(t, hero, target - hero.global_position, TURN_FRAMES)
-	_steer(hero, target - hero.global_position)
+	await _face(t, hero, target - hero.global_position)
 	var distance := hero.global_position.distance_to(target)
 	var strength := inverse_lerp(Lantern.MIN_THROW, Lantern.MAX_THROW, distance)
 	await _press_throw(t, hero, roundi(strength * Lantern.FULL_THROW_SECONDS * Engine.physics_ticks_per_second))
-	await _stop(t)
 
 func test_layout_matches_rules(t) -> void:
 	var room := _load_room(t)
@@ -129,6 +143,28 @@ func test_plays_from_start_to_exit(t) -> void:
 	await _wait(t, 90)
 	t.eq(room.result.text, shown, "time stops at the exit")
 	t.eq(hero.hearts, Player.MAX_HEARTS, "no heart lost")
+	room.free()
+
+func test_crosses_the_bridge_with_one_small_turn(t) -> void:
+	var room := _load_room(t)
+	var hero: Player = room.get_node("Hero")
+	hero.global_position = Vector3(0, 0, -3)
+	room.light.position = PLAN_POSITIONS["Pillar"]
+	room.light.radius = Lantern.LIGHT_RADIUS
+	await _wait(t, SETTLE_FRAMES)
+	Input.action_press(&"move_left")
+	await _wait(t, 7)
+	await _stop(t)
+	var turned := _angle_to(hero, FORWARD)
+	t.eq(absf(turned) > 5.0 and absf(turned) < 12.0, true, "a small turn, %s degrees" % turned)
+	Input.action_press(&"move_up")
+	var lowest := 0.0
+	for i in 2 * PUSH_FRAMES:
+		await t.physics_frame
+		lowest = minf(lowest, hero.global_position.y)
+	await _stop(t)
+	t.eq(lowest > -0.02, true, "stays on the bridge, lowest at %s" % lowest)
+	t.eq(hero.global_position.z > 6.0 and hero.global_position.z < GATE_FRONT, true, "reaches the gate, at %s" % hero.global_position)
 	room.free()
 
 func test_restart_clears_the_result(t) -> void:

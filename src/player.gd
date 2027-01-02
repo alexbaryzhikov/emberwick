@@ -14,7 +14,9 @@ const WARM := Color("f0b54a")
 const COOL := Color("6fb3b0")
 
 @export var move_speed := 5.0
-@export_range(0, 1440, 1, "radians_as_degrees") var move_turn_rate := deg_to_rad(900)
+@export var backward_speed := 2.5
+@export_range(0, 1440, 1, "radians_as_degrees") var move_turn_rate := deg_to_rad(540)
+@export_range(0, 7200, 1, "radians_as_degrees") var turn_acceleration := deg_to_rad(1080)
 @export_range(0, 1440, 1, "radians_as_degrees") var aim_turn_rate := deg_to_rad(180)
 @export var camera_smoothing := 6.0
 @export_range(0, 1) var camera_lean := 0.35
@@ -36,6 +38,7 @@ var _held_seconds := 0.0
 var _start: Transform3D
 var _aim_point: Vector3
 var _grace_left := 0.0
+var _turn_speed := 0.0
 
 func _ready() -> void:
 	_start = global_transform
@@ -46,6 +49,7 @@ func _ready() -> void:
 func reset_to_start() -> void:
 	global_transform = _start
 	velocity = Vector3.ZERO
+	_turn_speed = 0.0
 	hearts = MAX_HEARTS
 	last_safe = global_position
 	_set_grace(0.0)
@@ -71,13 +75,14 @@ func _set_grace(seconds: float) -> void:
 
 func _physics_process(delta: float) -> void:
 	_set_grace(_grace_left - delta)
-	var direction := _screen_direction()
+	var input := _move_input()
 	_handle_throw(delta)
-	_turn_towards(direction, (aim_turn_rate if _aiming else move_turn_rate) * delta)
+	_turn(input.x * (aim_turn_rate if _aiming else move_turn_rate), delta)
+	var walk_speed := input.y * (move_speed if input.y > 0.0 else backward_speed)
 	if _aiming:
-		direction = Vector3.ZERO
+		walk_speed = 0.0
 		_update_aim()
-	velocity = direction * move_speed + Vector3.UP * velocity.y + get_gravity() * delta
+	velocity = -global_basis.z * walk_speed + Vector3.UP * velocity.y + get_gravity() * delta
 	move_and_slide()
 	if _is_on_safe_ground():
 		last_safe = global_position
@@ -102,6 +107,7 @@ func _is_centre_over_ground() -> bool:
 func _return_to_safe_spot() -> void:
 	global_position = last_safe
 	velocity = Vector3.ZERO
+	_turn_speed = 0.0
 	reset_physics_interpolation()
 	_stop_aiming()
 	if lantern:
@@ -144,17 +150,21 @@ func _show_marker(landing: Lantern.Landing) -> void:
 func _throw_target() -> Vector3:
 	return global_position - global_basis.z * Lantern.throw_distance(_held_seconds)
 
-func _turn_towards(direction: Vector3, max_angle: float) -> void:
-	if direction.is_zero_approx():
-		return
-	rotation.y = rotate_toward(rotation.y, atan2(-direction.x, -direction.z), max_angle)
+func _turn(wanted_speed: float, delta: float) -> void:
+	var gained := absf(_turn_speed) if _turn_speed * wanted_speed > 0.0 else 0.0
+	_turn_speed = minf(gained + turn_acceleration * delta, absf(wanted_speed)) * signf(wanted_speed)
+	rotation.y += _turn_speed * delta
 
-func _screen_direction() -> Vector3:
-	var input := Input.get_vector("move_left", "move_right", "move_up", "move_down")
-	var right := Vector3.RIGHT
-	if camera:
-		right = (camera.global_basis.x * Vector3(1, 0, 1)).normalized()
-	return right * input.x + right.cross(Vector3.UP) * input.y
+func _move_input() -> Vector2:
+	var stick := Input.get_vector("move_right", "move_left", "move_down", "move_up", 0.0)
+	if stick.is_zero_approx():
+		return Vector2.ZERO
+	var stretched := stick * stick.length() / maxf(absf(stick.x), absf(stick.y))
+	return Vector2(_beyond_deadzone(stretched.x), _beyond_deadzone(stretched.y))
+
+func _beyond_deadzone(amount: float) -> float:
+	var deadzone := InputMap.action_get_deadzone("move_up")
+	return signf(amount) * clampf(inverse_lerp(deadzone, 1.0, absf(amount)), 0.0, 1.0)
 
 func _camera_goal() -> Vector3:
 	return global_position + _focus_lean() + camera.global_basis.z * CAMERA_DISTANCE

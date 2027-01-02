@@ -204,7 +204,7 @@ func test_bridge_needs_the_pillar(t) -> void:
 - [x] **Step 2:** Run the tests. Expect failures because `Lantern` doesn't exist.
 - [x] **Step 3:** Implement `Lantern`. Use a ray from the hand to the target to find walls, then snap to a resting spot within 1 m, then use a ray straight down (up to 3 m) from the landing point to find the floor.
 - [x] **Step 4:** Run the tests. Expect 0 failures.
-- [x] **Step 5:** Implement `Player`: speed 5 m/s, turning to face the direction of movement. Hold `throw` to stand still and show a landing marker, which snaps to resting spots too. While it's held, the movement controls turn the hero at 180° per second. Release to throw. Press `throw` while landed to recall.
+- [x] **Step 5:** Implement `Player`: up walks where the hero faces at 5 m/s, down backs up at 2.5 m/s without turning, and left and right turn him at up to 540° per second, starting gently. Hold `throw` to stand still and show a landing marker, which snaps to resting spots too. While it's held, left and right turn the hero at up to 180° per second, and up and down do nothing. Release to throw. Press `throw` while landed to recall.
 - [x] **Step 6:** Set the camera to a fixed angle: 45° around, 40° down, 30° field of view, 20 m away, following the hero smoothly. While aiming or with the lantern out, lean the focus 35% of the way towards the marker or lantern, 2.8 m at most.
 - [ ] **Step 7:** Play for 10 minutes and change only speed, flight time and arc height until throwing feels good on its own. Write changed values into Global Constraints and update the tests to match.
 - [x] **Step 8:** Commit: `hero and lantern`.
@@ -289,6 +289,22 @@ How Walkers treat the light:
 - [x] **Step 5:** Build a 14 × 14 m room with four pillars to dodge around. First one Walker, then two at once. Waking all of them opens the exit.
 - [ ] **Step 6:** Play until the two-Walker fight is tense but fair. Change only the starting values above.
 - [x] **Step 7:** Connect the puzzle room's exit to this room, and commit: `first fight`.
+
+---
+
+### Round 2: after the first playtest (January 2)
+
+The user played the build from Tasks 1–6 and raised three points. Each becomes one change, made in this order. Then the user plays again.
+
+| What the user said | Change |
+|---|---|
+| Moving is uncomfortable. The keys follow the screen, so walking a straight diagonal, such as across the bridge, is impossible. | The controls follow the hero: up is always his own forward, and left and right turn him. |
+| Throwing feels mechanical. | A windup that depends on how long the button is held, then a flight with acceleration and gravity. |
+| The fight is far too easy. Walkers are slow and the light covers much of the room, so several are easily caught at once. | Make the fight harder. |
+
+- [x] Controls follow the hero. If they don't work for the user, the fallback is choosing the direction with the mouse.
+- [ ] Throwing has windup, acceleration and gravity.
+- [ ] The fight is harder.
 
 ---
 

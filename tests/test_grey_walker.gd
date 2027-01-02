@@ -3,6 +3,8 @@ extends RefCounted
 const WALKER := "res://src/grey_walker.tscn"
 const EDGE := 4.0
 const LUNGE_LIMIT := 480
+const REACTION_FRAMES := 15
+const QUARTER_TURN := deg_to_rad(85)
 
 func _room(t, hero_point: Vector3, walker_points: Array) -> Room:
 	var room: Room = load("res://tests/plain_room.tscn").instantiate()
@@ -169,6 +171,32 @@ func test_lunge_keeps_its_direction(t) -> void:
 	await _wait(t, 8)
 	t.eq(_state_name(walker) in ["CHASE", "WINDUP"], true, "then attacks again")
 	room.free()
+
+func _hearts_after_a_lunge(t, first_moves: Array) -> int:
+	var room := _room(t, Vector3.ZERO, [Vector3(0, 0, 4)])
+	var hero := _hero(room)
+	var walker := _walker(room)
+	hero.rotation.y = PI
+	while walker.state != GreyWalker.State.WINDUP:
+		await t.physics_frame
+	await _wait(t, REACTION_FRAMES)
+	for action in first_moves:
+		Input.action_press(action)
+	while walker.state in [GreyWalker.State.WINDUP, GreyWalker.State.LUNGE]:
+		await t.physics_frame
+		if first_moves and absf(angle_difference(PI, hero.rotation.y)) >= QUARTER_TURN:
+			Input.action_release(&"move_left")
+			Input.action_press(&"move_up")
+	for action in [&"move_left", &"move_up"]:
+		Input.action_release(action)
+	var hearts := hero.hearts
+	room.free()
+	return hearts
+
+func test_hero_facing_a_walker_can_dodge_its_lunge(t) -> void:
+	t.eq(await _hearts_after_a_lunge(t, []), 2, "hit when standing still")
+	t.eq(await _hearts_after_a_lunge(t, [&"move_left"]), 3, "turns, then walks clear")
+	t.eq(await _hearts_after_a_lunge(t, [&"move_left", &"move_up"]), 3, "walks clear in a curve")
 
 func test_hurt_grace_period(t) -> void:
 	var room := _room(t, Vector3.ZERO, [])
