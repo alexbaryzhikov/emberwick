@@ -1,6 +1,9 @@
 class_name Room
 extends Node3D
 
+signal finished
+signal restarted
+
 const RESULT_SECONDS := 1.5
 
 @export var exit: Area3D
@@ -46,6 +49,7 @@ func _physics_process(delta: float) -> void:
 		_return_to_list()
 
 func restart() -> void:
+	restarted.emit()
 	propagate_call(&"reset_to_start")
 	elapsed = 0.0
 	_finished = false
@@ -68,6 +72,7 @@ func _finish(_hero: Node3D) -> void:
 		return
 	_finished = true
 	RoomList.times[scene_file_path] = elapsed
+	finished.emit()
 	result.text = "done\n" + RoomList.format_time(elapsed)
 	result.show()
 

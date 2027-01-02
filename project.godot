@@ -6,6 +6,10 @@ config/name="Emberwick"
 run/main_scene="res://src/room_list.tscn"
 config/features=PackedStringArray("4.8", "Forward Plus")
 
+[autoload]
+
+Playtest="*res://src/playtest_recorder.gd"
+
 [display]
 
 window/size/viewport_width=1920

@@ -127,6 +127,29 @@ Grey-box rooms for the week 1 prototype, to be played side by side from the list
 
 A running hero crosses gaps of up to 0.95 m, so a gap that has to stop him needs at least 1.2 m.
 
+## Playtest recordings
+
+The game records every playtest by itself when it's started from the project, in the editor or with `godot --path .`. Nothing shows on screen. Each launch writes one file to `user://playtests/`, on a Mac `~/Library/Application Support/Godot/app_userdata/Emberwick/playtests/`, named by date and time. A crash loses at most the last second.
+
+**Exported builds record nothing**, so the jam build doesn't either. Tests, headless runs and runs with `-s` don't record. The files never leave the computer and stay out of git.
+
+Each file is JSON Lines. The first line gives the game version, the machine, the input actions, the column names and the meaning of every event. After that:
+- every attempt in a room, with its time and how it ended: finished, defeated, restarted, left or quit
+- about 10 samples a second of the hero, lantern, light, cursor and Walkers
+- every press and release, throw, landing, recall, lost heart, fall, Walker state change and waking, at the exact physics frame
+
+States and input actions are read from the game, so new ones appear without changes. A new kind of enemy has to be added to `src/playtest_recorder.gd`.
+
+To read them:
+
+| Command | Shows |
+|---|---|
+| `python3 tools/playtest_report.py` | The newest recording in which a room was played |
+| `python3 tools/playtest_report.py --all --room "great square"` | One room in all recordings |
+| `python3 tools/playtest_report.py --map build/maps` | Also one map per attempt, as SVG |
+
+The report shows times, walking, throws, lost hearts, long pauses and repeated throws. For fights it also shows signs of one-trick play: circling, camping in one spot and staying on one island. `python3 tools/test_playtest_report.py` tests the report itself.
+
 ## Story (proposal)
 
 Emberwick is the island. A grey fog has made it forget itself. Places fell apart and people turned to stone mid-sentence. **The objective never changes: relight the lighthouse.** It's visible from almost everywhere.
