@@ -2,7 +2,8 @@ extends RefCounted
 
 const PUZZLE := "res://rooms/harbour_puzzle.tscn"
 const FIGHT := "res://rooms/first_fight.tscn"
-const SCREEN := Rect2(0, 0, 1920, 1080)
+const WINDOWS: Array[Vector2i] = [Vector2i(1920, 1080), Vector2i(1280, 720), Vector2i(1024, 768), Vector2i(960, 540), Vector2i(2560, 1080)]
+const SMALLEST_FONT := 24
 const ACTIONS: Array[StringName] = [&"list_up", &"list_down", &"throw", &"leave_room", &"restart_room"]
 
 func _open_list(t) -> RoomList:
@@ -76,14 +77,47 @@ func test_every_control_works_on_keyboard_and_gamepad(t) -> void:
 			t.eq(_has_event(action, InputEventKey), true, "%s on the keyboard" % action)
 			t.eq(_has_event(action, InputEventJoypadButton), true, "%s on a gamepad" % action)
 
-func test_everything_fits_on_the_screen(t) -> void:
-	var list := await _open_list(t)
-	var labels := list.find_children("*", "Label", true, false)
-	t.eq(labels.size() > 4, true, "%d texts" % labels.size())
-	for label: Label in labels:
-		t.eq(SCREEN.encloses(label.get_global_rect()), true, "'%s' is at %s" % [label.text, label.get_global_rect()])
-		t.eq(label.get_theme_font_size(&"font_size") >= 24, true, "'%s' is large enough" % label.text)
-	_close(t)
+func _resize(t, size: Vector2i) -> void:
+	t.root.size = size
+	await _wait(t, 3)
+
+func _scale(size: Vector2i) -> float:
+	return minf(size.x / 1920.0, size.y / 1080.0)
+
+func _drawn(t, control: Control) -> Rect2:
+	return t.root.get_final_transform() * control.get_global_transform_with_canvas() * Rect2(Vector2.ZERO, control.size)
+
+func _check_fits(t, control: Control, size: Vector2i) -> void:
+	var drawn := _drawn(t, control)
+	t.eq(Rect2(Vector2.ZERO, size).encloses(drawn), true, "%s: %s is at %s" % [size, control.name, drawn])
+
+func test_the_list_fits_in_every_window(t) -> void:
+	t.eq(RoomList.PUZZLES.size() + RoomList.FIGHTS.size(), 12, "rooms")
+	for size in WINDOWS:
+		await _resize(t, size)
+		var list := await _open_list(t)
+		var labels := list.find_children("*", "Label", true, false)
+		t.eq(labels.size() > 36, true, "%d texts" % labels.size())
+		for label: Label in labels:
+			_check_fits(t, label, size)
+			var drawn_scale: float = t.root.get_final_transform().get_scale().y
+			t.eq(label.get_theme_font_size(&"font_size") * drawn_scale >= SMALLEST_FONT * _scale(size) - 0.01, true, "%s: '%s' is large enough" % [size, label.text])
+		_close(t)
+	await _resize(t, WINDOWS[0])
+
+func test_room_text_fits_in_every_window(t) -> void:
+	for size in WINDOWS:
+		await _resize(t, size)
+		var room: Room = await _open(t, FIGHT)
+		room.elapsed = 600.0
+		room._finish(null)
+		await _wait(t, 2)
+		_check_fits(t, room.result, size)
+		_check_fits(t, room.get_node("Overlay/HeartPanel"), size)
+		var panel := _drawn(t, room.get_node("Overlay/HeartPanel"))
+		t.eq(absf(panel.size.x - 216.0 * _scale(size)) < 1.0, true, "%s: hearts shrink with the window, to %s" % [size, panel.size])
+		_close(t)
+	await _resize(t, WINDOWS[0])
 
 func test_throw_starts_the_chosen_room_and_throws_nothing(t) -> void:
 	for held_frames in [0, 1, 40]:

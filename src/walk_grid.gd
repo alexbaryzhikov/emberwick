@@ -10,20 +10,27 @@ const ABOVE_GROUND := Vector3(0, 0.05, 0)
 const SIDES: Array[Vector2i] = [Vector2i.RIGHT, Vector2i.LEFT, Vector2i.DOWN, Vector2i.UP]
 
 var _origin: Vector3
-var _ground: Dictionary[Vector2i, bool]
+var _islands: Dictionary[Vector2i, int]
+var _island_count := 0
 var _areas: Dictionary[Vector2i, int]
 var _paths := AStarGrid2D.new()
 var _seen_light := Vector4.INF
 
-func survey(walker: CollisionObject3D, shape: CollisionShape3D) -> void:
+func survey(walker: CollisionObject3D, shape: CollisionShape3D, from: Vector3) -> void:
 	_origin = Vector3(0, walker.global_position.y, 0)
-	var start := _to_cell(walker.global_position)
-	if _ground.has(start):
-		return
+	var start := _to_cell(from)
 	var has_room := _has_room_for.bind(walker, shape, shape.global_position - walker.global_position)
-	_ground.merge(_flood(start, has_room))
+	var is_known := true
+	for seed_cell in _ring_of_cells(start, 0) + _ring_of_cells(start, 1):
+		if not _islands.has(seed_cell) and has_room.call(seed_cell):
+			is_known = false
+			for cell in _flood(seed_cell, has_room):
+				_islands[cell] = _island_count
+			_island_count += 1
+	if is_known:
+		return
 	var region := Rect2i(start, Vector2i.ZERO)
-	for cell in _ground:
+	for cell in _islands:
 		region = region.expand(cell)
 	_paths.region = region.grow(1)
 	_paths.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
@@ -38,7 +45,7 @@ func refresh(light: LightField) -> void:
 	var dark: Dictionary[Vector2i, bool] = {}
 	_areas = {}
 	_paths.fill_solid_region(_paths.region, true)
-	for cell in _ground:
+	for cell in _islands:
 		if not _is_near_light(light, to_point(cell)):
 			dark[cell] = true
 			_paths.set_point_solid(cell, false)
@@ -69,6 +76,18 @@ func points_by_distance(center: Vector3, reach: float, area: int) -> Array[Vecto
 			if point.distance_to(center) <= reach and is_open(point, area):
 				points.append(point)
 	points.sort_custom(func(a: Vector3, b: Vector3) -> bool: return a.distance_squared_to(center) < b.distance_squared_to(center))
+	return points
+
+func landings(from: Vector3, reach: float, goal: Vector3) -> Array[Vector3]:
+	var points: Array[Vector3] = []
+	if _island_count < 2:
+		return points
+	var island: int = _islands.get(_nearest_open(from), NO_AREA)
+	for cell in _areas:
+		var point := to_point(cell)
+		if _islands[cell] != island and point.distance_to(from) <= reach:
+			points.append(point)
+	points.sort_custom(func(a: Vector3, b: Vector3) -> bool: return a.distance_squared_to(goal) < b.distance_squared_to(goal))
 	return points
 
 func nearest_point(point: Vector3, area: int) -> Vector3:
@@ -147,10 +166,11 @@ func _has_room_for(cell: Vector2i, walker: CollisionObject3D, shape: CollisionSh
 	var point := to_point(cell) + ABOVE_GROUND
 	var space := walker.get_world_3d().direct_space_state
 	var ground := PhysicsRayQueryParameters3D.create(point, point - 2.0 * ABOVE_GROUND, walker.collision_mask)
-	if space.intersect_ray(ground).is_empty():
+	var found := space.intersect_ray(ground)
+	if found.is_empty() or found.collider is Remembered:
 		return false
 	var body := PhysicsShapeQueryParameters3D.new()
 	body.shape = shape.shape
 	body.transform.origin = point + shape_offset
-	body.collision_mask = walker.collision_mask
+	body.collision_mask = walker.collision_mask | Remembered.PLACE_LAYER
 	return space.intersect_shape(body, 1).is_empty()

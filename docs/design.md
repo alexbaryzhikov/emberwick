@@ -82,9 +82,15 @@ Grey islanders are people the fog has turned to stone. You wake them; you don't 
 Every lunge can be dodged:
 - The Walker leans back and its whole body turns pale before it lunges. It settles on a direction a quarter of a second into that.
 - From the first sign to the touch takes about 0.8 seconds or more, however close it is, and 0.2 seconds more if a wall blocks the hero's way to either side.
-- It never starts to wind up off screen.
+- The same 0.2 seconds are added when there's a drop on either side of the hero.
+- It never starts to wind up off screen, and calls it off if the camera moves away from it.
 
-The first fight is 20 × 20 m, and the light covers about an eighth of it.
+**Walkers only stand on ground that's the same with and without the light.** To them a remembered bridge is always a gap, and rubble always stands in the way, even while the light says otherwise. So nobody is left hanging when a bridge goes, or stuck when rubble comes back.
+- A lunge can cross a gap, or the spot where rubble used to be. If it would end there, the Walker springs back to where it began.
+- When a Walker can't reach the hero from its island, it hops to a closer one, up to 7 m away. A hop never hurts, so it isn't announced.
+- They leave a falling hero alone.
+
+The first fight is 20 × 20 m, and the light covers about an eighth of it. The other fights vary the size, the layout and the number of Walkers, and set the time between attacks (`attack_interval`), the pause after a miss (`recovery_time`) and how far they spread out (`spacing`) per room.
 
 ## Test rooms
 
@@ -99,6 +105,11 @@ Grey-box rooms for the week 1 prototype, to be played side by side from the list
 | Through the gap | 13 × 15 m, walled | The resting spot can only be reached through two openings that line up from one place. |
 | Narrow reach | 6 × 12 m | Four resting spots. Only one lights the whole bridge and not the gate. |
 | First fight | 20 × 20 m | One Walker, then two. Waking all three opens the exit. |
+| Ring | 18 × 18 m, with a 7 m block in the middle | Two Walkers, then two more. They come round both sides, and the far side is out of view. |
+| Vanishing cover | 16 × 16 m | Rubble blocks lunges and the lantern, but the light removes it. Three Walkers, then one. |
+| Alley | 5 × 24 m | Two Walkers, one from each end, then two more. One throw lights the whole width. |
+| Broken pier | 21 × 21 m, five islands | The light is the weapon and the floor: it rebuilds the bridges, and recalling it takes them away. One Walker, then three more, who leap the gaps. |
+| Great square | 30 × 30 m | Five Walkers at once. The light covers under 6% of the floor, so it matters whom you wake first. |
 
 A running hero crosses gaps of up to 0.95 m, so a gap that has to stop him needs at least 1.2 m.
 

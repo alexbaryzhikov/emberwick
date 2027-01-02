@@ -276,6 +276,18 @@ func test_never_winds_up_off_screen(t) -> void:
 	t.eq([_state_name(walker), hidden], ["LUNGE", 0], "still attacks, from %s" % walker.global_position)
 	room.free()
 
+func test_calls_off_a_windup_that_leaves_the_screen(t) -> void:
+	var room := _room(t, Vector3.ZERO, [Vector3(0, 0, 4.5)])
+	var hero := _hero(room)
+	var walker := _walker(room)
+	await _until(t, walker, GreyWalker.State.WINDUP)
+	hero.global_position = Vector3(-7, 0, -9.5)
+	hero._snap_camera()
+	await _wait(t, 2)
+	t.eq(Rect2(0, 0, 1920, 1080).has_point(hero.camera.unproject_position(walker.global_position)), false, "out of view")
+	t.eq(_state_name(walker), "CHASE", "chases again")
+	room.free()
+
 func test_joins_some_time_after_the_one_it_follows(t) -> void:
 	var room := _room(t, Vector3(0, 0, -8), [Vector3(0, 0, 8), Vector3(8, 0, 8)])
 	var second := _walker(room, 2)
@@ -299,11 +311,11 @@ func test_walkers_share_one_map(t) -> void:
 	room.free()
 
 func test_waits_on_an_island_it_cannot_leave(t) -> void:
-	var room := _room(t, Vector3(0, 0, -4), [Vector3(0, 0, 15)])
-	_add_box(room, Vector3(0, -0.5, 15), Vector3(3, 1, 3))
+	var room := _room(t, Vector3(0, 0, -4), [Vector3(0, 0, 20)])
+	_add_box(room, Vector3(0, -0.5, 20), Vector3(3, 1, 3))
 	await _wait(t, 60)
 	var place := _walker(room).global_position
-	t.eq(absf(place.x) < 1.6 and absf(place.z - 15.0) < 1.6, true, "stays on it, at %s" % place)
+	t.eq(absf(place.x) < 1.6 and absf(place.z - 20.0) < 1.6, true, "stays on it, at %s" % place)
 	room.free()
 
 func _hearts_after_dodge(t, hero_point: Vector3, facing: float, walker_point: Vector3, dodge: Array, turn_frames := 0, in_corner := false) -> int:

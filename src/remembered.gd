@@ -5,6 +5,7 @@ const SWEEP_SECONDS := 0.25
 const RIM_WIDTH := 0.15
 const STEP_UP := 0.12
 const HERO_LAYER := 2
+const PLACE_LAYER := 8
 
 static var _shared_material := _create_material()
 
@@ -55,7 +56,7 @@ func _is_swept_by_light() -> bool:
 
 func _set_solid(value: bool) -> void:
 	_solid = value
-	collision_layer = _solid_layer if value else 0
+	collision_layer = PLACE_LAYER | (_solid_layer if value else 0)
 
 func _set_reach(value: float) -> void:
 	_reach = value

@@ -12,6 +12,11 @@ const PUZZLES: Dictionary[String, String] = {
 }
 const FIGHTS: Dictionary[String, String] = {
 	"First fight": "res://rooms/first_fight.tscn",
+	"Ring": "res://rooms/ring.tscn",
+	"Vanishing cover": "res://rooms/vanishing_cover.tscn",
+	"Alley": "res://rooms/alley.tscn",
+	"Broken pier": "res://rooms/broken_pier.tscn",
+	"Great square": "res://rooms/great_square.tscn",
 }
 const ROW_SIZE := Vector2(760, 44)
 const FONT_SIZE := 30
