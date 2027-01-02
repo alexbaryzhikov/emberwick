@@ -4,6 +4,7 @@
 [ext_resource type="Script" uid="uid://cq2p2xh8upj0m" path="res://src/player.gd" id="2_player"]
 [ext_resource type="Script" uid="uid://ck3dd5ywhmhh6" path="res://src/lantern.gd" id="3_lantern"]
 [ext_resource type="Script" uid="uid://dj0cvs6f5naha" path="res://src/hero_pose.gd" id="4_pose"]
+[ext_resource type="Script" path="res://src/camera_pull_slider.gd" id="5_camera_pull"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_hero"]
 radius = 0.35
@@ -57,6 +58,14 @@ ambient_light_source = 2
 ambient_light_color = Color(0.54, 0.64, 0.62, 1)
 ambient_light_energy = 0.6
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_track"]
+content_margin_top = 8.0
+bg_color = Color(0.43529412, 0.7019608, 0.6901961, 0.4)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
 [node name="Room" type="Node3D" unique_id=1375356629]
 script = ExtResource("1_room")
 
@@ -71,6 +80,41 @@ environment = SubResource("Environment_dusk")
 transform = Transform3D(-0.70710677, 0.45451945, -0.5416752, 0, 0.76604444, 0.6427876, 0.70710677, 0.45451945, -0.5416752, -10.833504, 12.855751, -10.833504)
 current = true
 fov = 30.0
+
+[node name="Settings" type="CanvasLayer" parent="."]
+
+[node name="CameraPull" type="ColorRect" parent="Settings" groups=["clickable"]]
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -432.0
+offset_top = 32.0
+offset_right = -32.0
+offset_bottom = 136.0
+grow_horizontal = 0
+color = Color(0.08627451, 0.12941177, 0.12156863, 0.8)
+
+[node name="Caption" type="Label" parent="Settings/CameraPull"]
+offset_left = 16.0
+offset_top = 10.0
+offset_right = 384.0
+offset_bottom = 48.0
+theme_override_colors/font_color = Color(0.69803923, 0.76862746, 0.74509805, 1)
+theme_override_font_sizes/font_size = 26
+
+[node name="Slider" type="HSlider" parent="Settings/CameraPull" node_paths=PackedStringArray("hero", "caption") groups=["clickable"]]
+offset_left = 16.0
+offset_top = 52.0
+offset_right = 384.0
+offset_bottom = 92.0
+focus_mode = 0
+theme_override_styles/slider = SubResource("StyleBoxFlat_track")
+max_value = 45.0
+step = 5.0
+value = 45.0
+script = ExtResource("5_camera_pull")
+hero = NodePath("../../../Hero")
+caption = NodePath("../Caption")
 
 [node name="Hero" type="CharacterBody3D" parent="." unique_id=688891984 node_paths=PackedStringArray("lantern", "pose", "camera", "landing_marker", "hurt_flash")]
 collision_layer = 2

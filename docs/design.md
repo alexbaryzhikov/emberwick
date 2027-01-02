@@ -41,6 +41,8 @@ Walking follows the hero, not the screen: forwards is always where he faces. He 
 
 The camera never turns. It stays with the hero and leans towards the cursor, in proportion to the cursor's distance from the centre of the screen, so the whole throwing range can be reached in every direction. Only the lean is smoothed, along with the way back after a fall. With a still mouse the view is still, and he walks in straight lines, sideways too.
 
+While the camera is being tuned, every room has a camera pull slider in the top right corner, moved with the mouse, from 0 to 45%. At 0 the camera stays on the hero. 45 is the default. Below 25, the longest throws straight down the screen land out of sight. The choice lasts until the game is closed. Clicks on the slider never throw or lift the lantern.
+
 The lantern flies in the direction the hero faces. Holding the button shows where it will land. While it's held, the hero stands still and still faces the cursor.
 
 The longer the button is held, the further he leans back and the higher he draws the lantern up behind him. At full strength, after 0.8 seconds, he trembles with the strain. Letting go whips the lantern out of his hand within a tenth of a second, towards the spot that was marked at that moment. He follows through and straightens up, and can already walk again. Pressing again before the lantern lands does nothing.

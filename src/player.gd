@@ -154,8 +154,11 @@ func _handle_throw(delta: float) -> void:
 		Action.RELEASING:
 			_release(delta)
 		Action.NONE:
-			if lantern and Input.is_action_just_pressed("throw"):
+			if lantern and Input.is_action_just_pressed("throw") and not _is_clicking_a_control():
 				_press_throw()
+
+func _is_clicking_a_control() -> bool:
+	return Input.get_mouse_button_mask() != 0 and get_viewport().gui_get_hovered_control() != null
 
 func _press_throw() -> void:
 	match lantern.state:
@@ -182,7 +185,7 @@ func _handle_raise(delta: float) -> void:
 			pose.begin_lift()
 
 func _can_raise() -> bool:
-	return _action == Action.NONE and not _needs_new_raise_press and is_on_floor() and lantern and lantern.state == Lantern.State.CARRIED
+	return _action == Action.NONE and not _needs_new_raise_press and is_on_floor() and lantern and lantern.state == Lantern.State.CARRIED and not _is_clicking_a_control()
 
 func _keep_raising(delta: float) -> void:
 	_raise_seconds += delta

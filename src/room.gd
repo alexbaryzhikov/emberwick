@@ -23,7 +23,7 @@ var _walkers: Array[GreyWalker]
 func _ready() -> void:
 	Input.set_default_cursor_shape(Input.CURSOR_CROSS)
 	for node in find_children("*", "", true, false):
-		if node is Control:
+		if node is Control and not node.is_in_group(&"clickable"):
 			node.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		if "light" in node:
 			node.light = light
