@@ -136,13 +136,15 @@ func _distances() -> Array:
 
 func _steer(direction: Vector3) -> float:
 	var angle := rad_to_deg((-hero.global_basis.z).signed_angle_to(direction * Vector3(1, 0, 1), Vector3.UP))
-	_hold(&"move_left", angle > FACING_DEGREES)
-	_hold(&"move_right", angle < -FACING_DEGREES)
+	var degrees_per_frame := rad_to_deg(hero.move_turn_rate) / Engine.physics_ticks_per_second
+	var strength := lerpf(InputMap.action_get_deadzone(&"move_left"), 1.0, minf(absf(angle) / degrees_per_frame, 1.0))
+	_hold(&"move_left", angle > FACING_DEGREES, strength)
+	_hold(&"move_right", angle < -FACING_DEGREES, strength)
 	return absf(angle)
 
-func _hold(action: StringName, held: bool) -> void:
+func _hold(action: StringName, held: bool, strength := 1.0) -> void:
 	if held:
-		Input.action_press(action)
+		Input.action_press(action, strength)
 	else:
 		Input.action_release(action)
 

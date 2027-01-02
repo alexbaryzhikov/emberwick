@@ -109,23 +109,25 @@ func test_left_and_right_turn_on_the_spot(t) -> void:
 	var world := _world(t)
 	for side in [[&"move_left", 1.0], [&"move_right", -1.0]]:
 		var hero := await _hero(t, world, 37.0)
-		await _hold(t, [side[0]], 20)
+		await _hold(t, [side[0]], 10)
 		var turned: float = _turned(hero, 37.0) * side[1]
 		t.eq(turned > 45.0 and turned < 180.0, true, "%s: turns that way, by %s" % [side[0], turned])
 		t.eq(_flat(hero.global_position).length() < 0.001, true, "%s: stays in place" % side[0])
 		hero.free()
 	world.free()
 
-func test_a_short_tap_turns_a_few_degrees(t) -> void:
+func test_turns_at_full_speed_at_once_and_stops_at_once(t) -> void:
 	var world := _world(t)
 	for action in [&"move_left", &"move_right"]:
-		var hero := await _hero(t, world)
-		await _hold(t, [action], TAP_FRAMES)
-		var tapped := absf(_turned(hero))
-		t.eq(tapped > 1.0 and tapped < 6.0, true, "%s: turned %s degrees" % [action, tapped])
-		await _wait(t, 20)
-		t.eq(absf(absf(_turned(hero)) - tapped) < 0.001, true, "%s: stops when released" % action)
-		hero.free()
+		for frames in [1, TAP_FRAMES]:
+			var hero := await _hero(t, world)
+			await _hold(t, [action], frames)
+			var turned := absf(_turned(hero))
+			var full: float = rad_to_deg(hero.move_turn_rate) * frames / Engine.physics_ticks_per_second
+			t.eq(absf(turned - full) < 0.01, true, "%s for %d frames: turned %s degrees, full speed is %s" % [action, frames, turned, full])
+			await _wait(t, 20)
+			t.eq(absf(absf(_turned(hero)) - turned) < 0.001, true, "%s for %d frames: stops when released" % [action, frames])
+			hero.free()
 	world.free()
 
 func test_turns_around_within_a_windup(t) -> void:
@@ -150,10 +152,11 @@ func test_changing_direction_turns_back_at_once(t) -> void:
 	Input.action_release(&"move_left")
 	Input.action_press(&"move_right")
 	var before := hero.rotation.y
-	await _wait(t, TAP_FRAMES + 1)
+	await _wait(t, TAP_FRAMES)
 	Input.action_release(&"move_right")
 	var back := rad_to_deg(angle_difference(hero.rotation.y, before))
-	t.eq(back > 1.0 and back < 8.0, true, "starts gently the other way, by %s" % back)
+	var full := rad_to_deg(hero.move_turn_rate) * TAP_FRAMES / Engine.physics_ticks_per_second
+	t.eq(absf(back - full) < 0.01, true, "full speed the other way, by %s of %s" % [back, full])
 	world.free()
 
 func test_turning_and_walking_do_not_slow_each_other(t) -> void:
@@ -237,26 +240,5 @@ func test_half_a_stick_is_slower(t) -> void:
 	t.eq(walked > 2.0 and walked < 3.0, true, "walks at half speed, %s m" % walked)
 	await _hold_stick(t, -0.6, 0.0, 30)
 	var turned := _turned(hero)
-	t.eq(turned > 60.0 and turned < 130.0, true, "turns at about half speed, %s" % turned)
-	world.free()
-
-func test_teleports_stop_the_turn(t) -> void:
-	var world := _world(t)
-	var hero := await _hero(t, world)
-	for teleport in ["restart", "fall"]:
-		Input.action_press(&"move_left")
-		await _wait(t, 30)
-		if teleport == "restart":
-			hero.reset_to_start()
-		else:
-			hero.global_position = Vector3(0, -4.5, 50)
-			await _wait(t, 1)
-			while hero.global_position.y < -1.0:
-				await t.physics_frame
-		var before := hero.rotation.y
-		await _wait(t, TAP_FRAMES)
-		Input.action_release(&"move_left")
-		var turned := rad_to_deg(angle_difference(before, hero.rotation.y))
-		t.eq(turned > 0.0 and turned < 6.0, true, "%s: turns gently again, by %s" % [teleport, turned])
-		await _wait(t, 5)
+	t.eq(turned > 120.0 and turned < 150.0, true, "turns at about half speed, %s" % turned)
 	world.free()

@@ -18,7 +18,6 @@ const COOL := Color("6fb3b0")
 @export var move_speed := 5.0
 @export var backward_speed := 2.5
 @export_range(0, 1440, 1, "radians_as_degrees") var move_turn_rate := deg_to_rad(540)
-@export_range(0, 7200, 1, "radians_as_degrees") var turn_acceleration := deg_to_rad(1080)
 @export_range(0, 1440, 1, "radians_as_degrees") var aim_turn_rate := deg_to_rad(180)
 @export var camera_smoothing := 6.0
 @export_range(0, 1) var camera_lean := 0.35
@@ -45,7 +44,6 @@ var _launch_velocity: Vector3
 var _start: Transform3D
 var _aim_point: Vector3
 var _grace_left := 0.0
-var _turn_speed := 0.0
 
 func _ready() -> void:
 	_start = global_transform
@@ -58,7 +56,6 @@ func _ready() -> void:
 func reset_to_start() -> void:
 	global_transform = _start
 	velocity = Vector3.ZERO
-	_turn_speed = 0.0
 	hearts = MAX_HEARTS
 	last_safe = global_position
 	_set_grace(0.0)
@@ -86,7 +83,7 @@ func _physics_process(delta: float) -> void:
 	_set_grace(_grace_left - delta)
 	var input := _move_input()
 	_handle_throw(delta)
-	_turn(input.x * (move_turn_rate if _throw == Throw.NONE else aim_turn_rate), delta)
+	rotation.y += input.x * (move_turn_rate if _throw == Throw.NONE else aim_turn_rate) * delta
 	var walk_speed := input.y * (move_speed if input.y > 0.0 else backward_speed)
 	if _throw != Throw.NONE:
 		walk_speed = 0.0
@@ -119,7 +116,6 @@ func _is_centre_over_ground() -> bool:
 func _return_to_safe_spot() -> void:
 	global_position = last_safe
 	velocity = Vector3.ZERO
-	_turn_speed = 0.0
 	_cancel_throw()
 	reset_physics_interpolation()
 	if lantern:
@@ -204,11 +200,6 @@ func _show_marker(landing: Lantern.Landing) -> void:
 
 func _throw_target() -> Vector3:
 	return global_position - global_basis.z * Lantern.throw_distance(_held_seconds)
-
-func _turn(wanted_speed: float, delta: float) -> void:
-	var gained := absf(_turn_speed) if _turn_speed * wanted_speed > 0.0 else 0.0
-	_turn_speed = minf(gained + turn_acceleration * delta, absf(wanted_speed)) * signf(wanted_speed)
-	rotation.y += _turn_speed * delta
 
 func _move_input() -> Vector2:
 	var stick := Input.get_vector("move_right", "move_left", "move_down", "move_up", 0.0)

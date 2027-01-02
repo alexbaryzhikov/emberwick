@@ -37,13 +37,15 @@ func _angle_to(hero: Player, direction: Vector3) -> float:
 
 func _steer(hero: Player, direction: Vector3) -> float:
 	var angle := _angle_to(hero, direction)
-	_hold(&"move_left", angle > FACING_DEGREES)
-	_hold(&"move_right", angle < -FACING_DEGREES)
+	var degrees_per_frame := rad_to_deg(hero.move_turn_rate) / Engine.physics_ticks_per_second
+	var strength := lerpf(InputMap.action_get_deadzone(&"move_left"), 1.0, minf(absf(angle) / degrees_per_frame, 1.0))
+	_hold(&"move_left", angle > FACING_DEGREES, strength)
+	_hold(&"move_right", angle < -FACING_DEGREES, strength)
 	return absf(angle)
 
-func _hold(action: StringName, held: bool) -> void:
+func _hold(action: StringName, held: bool, strength := 1.0) -> void:
 	if held:
-		Input.action_press(action)
+		Input.action_press(action, strength)
 	else:
 		Input.action_release(action)
 
@@ -154,7 +156,7 @@ func test_crosses_the_bridge_with_one_small_turn(t) -> void:
 	room.light.radius = Lantern.LIGHT_RADIUS
 	await _wait(t, SETTLE_FRAMES)
 	Input.action_press(&"move_left")
-	await _wait(t, 7)
+	await _wait(t, 1)
 	await _stop(t)
 	var turned := _angle_to(hero, FORWARD)
 	t.eq(absf(turned) > 5.0 and absf(turned) < 12.0, true, "a small turn, %s degrees" % turned)
