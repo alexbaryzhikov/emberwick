@@ -208,7 +208,7 @@ Week 1 stays in grey boxes. At the start of week 2, make one house and one islan
 
 **Submit a Windows build on itch.io.** It gives the best graphics, and a Godot browser build needs a web server, so reviewers couldn't simply unzip and open it.
 
-Technical decisions: GDScript, Forward+ renderer, 1920×1080. Target 60 fps on an ordinary gaming PC, with a low-quality setting for weaker ones **(proposal)**.
+Technical decisions: GDScript, Forward+ renderer, 1920×1080. On a Mac the window opens at 3456×1944, to suit the development screen. Target 60 fps on an ordinary gaming PC, with a low-quality setting for weaker ones **(proposal)**.
 
 ## Jam rules that shape the build
 
