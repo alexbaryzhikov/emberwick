@@ -180,7 +180,7 @@ Source: https://joinaigamejam.com/#/rules, read January 1, 2027. Check again bef
 
 | Dates | Goal | Done when |
 |---|---|---|
-| Jan 2–7 | Grey-box prototype | The go / no-go check in the week 1 plan passes |
+| Jan 2–7 | Grey-box prototype | Three playtesters from outside the jam Discord have tried it: most throw the lantern for fun, 2 of 3 solve the gate unaided in under 3 minutes, and 2 of 3 want another fight. If the fight fails, go puzzle-only. |
 | Jan 8–15 | All four areas playable in rough form | You can play from start to ending |
 | Jan 16–22 | Art, sound, characters, balance | Five people have finished it |
 | Jan 23–26 | Trailer, page, Windows testing | The ZIP runs on someone else's PC |
