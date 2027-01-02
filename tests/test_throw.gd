@@ -229,6 +229,23 @@ func test_puzzle_throws_clear_everything(t) -> void:
 	], [0.05, 0.15, 0.4, 0.8])
 	_free_room(room)
 
+func test_solutions_throw_clear_of_everything(t) -> void:
+	for throws in [
+		["airlock", [[Vector3(-0.5, 0, 1.1), Vector3(2.6, 0, 1.1)]]],
+		["good_dark", [[Vector3(0, 0, 3.3), Vector3(0, 0, 8.6)], [Vector3(0, 0, 9), Vector3(0, 0, 11.7)], [Vector3(0, 0, 29.9), Vector3(3.5, 0, 32.95)]]],
+		["islands", [[Vector3(0, 0, 12.8), Vector3(0, 0, 17.2)], [Vector3(1.5, 0, 23.2), Vector3(6.3, 0, 20.7)]]],
+		["narrow_reach", [[Vector3(0, 0, -0.6), Vector3(-2.4, 0, 2.4)]]],
+		["through_the_gap", [[Vector3(-5.3, 0, -0.75), Vector3(0, 0, 3)]]],
+	]:
+		var room := await _load_room(t, "res://rooms/%s.tscn" % throws[0])
+		for spots in throws[1]:
+			var path: Vector3 = spots[1] - spots[0]
+			var degrees := rad_to_deg(atan2(-path.x, -path.z))
+			var hold := inverse_lerp(Lantern.MIN_THROW, Lantern.MAX_THROW, path.length()) * Lantern.FULL_THROW_SECONDS
+			await _check_arcs(t, room, [[spots[0], degrees]], [hold])
+			t.eq(_hero(room).lantern.global_position.distance_to(spots[1]) < 0.05, true, "%s: lands on %s" % [throws[0], spots[1]])
+		_free_room(room)
+
 func test_windup_grows_while_held(t) -> void:
 	var room := await _load_room(t)
 	var hero := _hero(room)

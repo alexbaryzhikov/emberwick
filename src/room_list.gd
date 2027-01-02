@@ -4,6 +4,11 @@ extends Control
 const SCENE := "res://src/room_list.tscn"
 const PUZZLES: Dictionary[String, String] = {
 	"Harbour gate": "res://rooms/harbour_puzzle.tscn",
+	"Airlock": "res://rooms/airlock.tscn",
+	"Islands": "res://rooms/islands.tscn",
+	"Good dark": "res://rooms/good_dark.tscn",
+	"Through the gap": "res://rooms/through_the_gap.tscn",
+	"Narrow reach": "res://rooms/narrow_reach.tscn",
 }
 const FIGHTS: Dictionary[String, String] = {
 	"First fight": "res://rooms/first_fight.tscn",

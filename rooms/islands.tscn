@@ -1,0 +1,935 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://rooms/room_base.tscn" id="1_base"]
+[ext_resource type="Shader" uid="uid://dxjuxurw1c3qk" path="res://src/light_edge.gdshader" id="2_light_edge"]
+[ext_resource type="Script" uid="uid://dbgj7r4ukgg3g" path="res://src/remembered.gd" id="3_remembered"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_ground"]
+shader = ExtResource("2_light_edge")
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_mark"]
+albedo_color = Color(0.43529412, 0.7019608, 0.6901961, 1)
+emission_enabled = true
+emission = Color(0.43529412, 0.7019608, 0.6901961, 1)
+emission_energy_multiplier = 0.4
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_rest"]
+material = SubResource("StandardMaterial3D_mark")
+top_radius = 0.3
+bottom_radius = 0.3
+height = 0.02
+
+[sub_resource type="BoxMesh" id="BoxMesh_1"]
+material = SubResource("ShaderMaterial_ground")
+size = Vector3(5, 8, 4.5)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_2"]
+size = Vector3(5, 8, 4.5)
+
+[sub_resource type="BoxMesh" id="BoxMesh_3"]
+material = SubResource("ShaderMaterial_ground")
+size = Vector3(1.6, 8, 0.8)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_4"]
+size = Vector3(1.6, 8, 0.8)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_5"]
+size = Vector3(1.6, 0.3, 1.2)
+
+[sub_resource type="BoxMesh" id="BoxMesh_6"]
+size = Vector3(1.6, 0.3, 1.14)
+
+[sub_resource type="BoxMesh" id="BoxMesh_7"]
+material = SubResource("ShaderMaterial_ground")
+size = Vector3(5, 8, 6)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_8"]
+size = Vector3(5, 8, 6)
+
+[sub_resource type="BoxMesh" id="BoxMesh_9"]
+material = SubResource("ShaderMaterial_ground")
+size = Vector3(0.8, 8, 1.6)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_10"]
+size = Vector3(0.8, 8, 1.6)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_11"]
+size = Vector3(1.2, 0.3, 1.6)
+
+[sub_resource type="BoxMesh" id="BoxMesh_12"]
+size = Vector3(1.14, 0.3, 1.6)
+
+[sub_resource type="BoxMesh" id="BoxMesh_13"]
+material = SubResource("ShaderMaterial_ground")
+size = Vector3(1, 8, 1)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_14"]
+size = Vector3(1, 8, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_15"]
+material = SubResource("ShaderMaterial_ground")
+size = Vector3(4, 8, 4)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_16"]
+size = Vector3(4, 8, 4)
+
+[sub_resource type="BoxMesh" id="BoxMesh_17"]
+material = SubResource("ShaderMaterial_ground")
+size = Vector3(4.5, 8, 4)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_18"]
+size = Vector3(4.5, 8, 4)
+
+[sub_resource type="BoxMesh" id="BoxMesh_19"]
+material = SubResource("ShaderMaterial_ground")
+size = Vector3(1.6, 8, 1.6)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_20"]
+size = Vector3(1.6, 8, 1.6)
+
+[sub_resource type="BoxMesh" id="BoxMesh_21"]
+material = SubResource("ShaderMaterial_ground")
+size = Vector3(5, 8, 4.8)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_22"]
+size = Vector3(5, 8, 4.8)
+
+[sub_resource type="BoxMesh" id="BoxMesh_23"]
+material = SubResource("ShaderMaterial_ground")
+size = Vector3(4.5, 8, 4.8)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_24"]
+size = Vector3(4.5, 8, 4.8)
+
+[sub_resource type="BoxMesh" id="BoxMesh_25"]
+material = SubResource("ShaderMaterial_ground")
+size = Vector3(4.5, 8, 7)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_26"]
+size = Vector3(4.5, 8, 7)
+
+[sub_resource type="BoxMesh" id="BoxMesh_27"]
+material = SubResource("ShaderMaterial_ground")
+size = Vector3(4.5, 8, 4.3)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_28"]
+size = Vector3(4.5, 8, 4.3)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_exit"]
+size = Vector3(2.3, 2, 2)
+
+[sub_resource type="BoxMesh" id="BoxMesh_exit"]
+material = SubResource("StandardMaterial3D_mark")
+size = Vector3(2.3, 0.02, 2)
+
+[node name="Islands" instance=ExtResource("1_base") node_paths=PackedStringArray("exit", "result")]
+exit = NodePath("Exit")
+result = NodePath("Overlay/Result")
+
+[node name="Hero" parent="."]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, -0, 0, -1, 0, 0, -1)
+
+[node name="IslandStart" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -4, -0.25)
+
+[node name="Mesh" type="MeshInstance3D" parent="IslandStart"]
+mesh = SubResource("BoxMesh_1")
+
+[node name="Collision" type="CollisionShape3D" parent="IslandStart"]
+shape = SubResource("BoxShape3D_2")
+
+[node name="PierStart" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -4, 2.4)
+
+[node name="Mesh" type="MeshInstance3D" parent="PierStart"]
+mesh = SubResource("BoxMesh_3")
+
+[node name="Collision" type="CollisionShape3D" parent="PierStart"]
+shape = SubResource("BoxShape3D_4")
+
+[node name="BridgeA1" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 3.4)
+script = ExtResource("3_remembered")
+
+[node name="Collision" type="CollisionShape3D" parent="BridgeA1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.15, 0)
+shape = SubResource("BoxShape3D_5")
+
+[node name="Mesh1" type="MeshInstance3D" parent="BridgeA1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.15, 0)
+mesh = SubResource("BoxMesh_6")
+
+[node name="BridgeA2" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 4.6)
+script = ExtResource("3_remembered")
+
+[node name="Collision" type="CollisionShape3D" parent="BridgeA2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.15, 0)
+shape = SubResource("BoxShape3D_5")
+
+[node name="Mesh1" type="MeshInstance3D" parent="BridgeA2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.15, 0)
+mesh = SubResource("BoxMesh_6")
+
+[node name="BridgeA3" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 5.8)
+script = ExtResource("3_remembered")
+
+[node name="Collision" type="CollisionShape3D" parent="BridgeA3"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.15, 0)
+shape = SubResource("BoxShape3D_5")
+
+[node name="Mesh1" type="MeshInstance3D" parent="BridgeA3"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.15, 0)
+mesh = SubResource("BoxMesh_6")
+
+[node name="IslandA" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -4, 10.2)
+
+[node name="Mesh" type="MeshInstance3D" parent="IslandA"]
+mesh = SubResource("BoxMesh_7")
+
+[node name="Collision" type="CollisionShape3D" parent="IslandA"]
+shape = SubResource("BoxShape3D_8")
+
+[node name="PierA1" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -4, 6.8)
+
+[node name="Mesh" type="MeshInstance3D" parent="PierA1"]
+mesh = SubResource("BoxMesh_3")
+
+[node name="Collision" type="CollisionShape3D" parent="PierA1"]
+shape = SubResource("BoxShape3D_4")
+
+[node name="PierA2" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.9, -4, 11.8)
+
+[node name="Mesh" type="MeshInstance3D" parent="PierA2"]
+mesh = SubResource("BoxMesh_9")
+
+[node name="Collision" type="CollisionShape3D" parent="PierA2"]
+shape = SubResource("BoxShape3D_10")
+
+[node name="BridgeE1" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.9, 0, 11.8)
+script = ExtResource("3_remembered")
+
+[node name="Collision" type="CollisionShape3D" parent="BridgeE1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.15, 0)
+shape = SubResource("BoxShape3D_11")
+
+[node name="Mesh1" type="MeshInstance3D" parent="BridgeE1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.15, 0)
+mesh = SubResource("BoxMesh_12")
+
+[node name="BridgeE2" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.1, 0, 11.8)
+script = ExtResource("3_remembered")
+
+[node name="Collision" type="CollisionShape3D" parent="BridgeE2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.15, 0)
+shape = SubResource("BoxShape3D_11")
+
+[node name="Mesh1" type="MeshInstance3D" parent="BridgeE2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.15, 0)
+mesh = SubResource("BoxMesh_12")
+
+[node name="BridgeE3" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.3, 0, 11.8)
+script = ExtResource("3_remembered")
+
+[node name="Collision" type="CollisionShape3D" parent="BridgeE3"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.15, 0)
+shape = SubResource("BoxShape3D_11")
+
+[node name="Mesh1" type="MeshInstance3D" parent="BridgeE3"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.15, 0)
+mesh = SubResource("BoxMesh_12")
+
+[node name="BridgeE4" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.5, 0, 11.8)
+script = ExtResource("3_remembered")
+
+[node name="Collision" type="CollisionShape3D" parent="BridgeE4"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.15, 0)
+shape = SubResource("BoxShape3D_11")
+
+[node name="Mesh1" type="MeshInstance3D" parent="BridgeE4"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.15, 0)
+mesh = SubResource("BoxMesh_12")
+
+[node name="PillarE" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.7, -4, 8.9)
+
+[node name="Mesh" type="MeshInstance3D" parent="PillarE"]
+mesh = SubResource("BoxMesh_13")
+
+[node name="Collision" type="CollisionShape3D" parent="PillarE"]
+shape = SubResource("BoxShape3D_14")
+
+[node name="Rest" type="Marker3D" parent="PillarE" groups=["lantern_rest"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4, 0)
+
+[node name="RestMark" type="MeshInstance3D" parent="PillarE"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.01, 0)
+mesh = SubResource("CylinderMesh_rest")
+
+[node name="PierE1" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.5, -4, 11.8)
+
+[node name="Mesh" type="MeshInstance3D" parent="PierE1"]
+mesh = SubResource("BoxMesh_9")
+
+[node name="Collision" type="CollisionShape3D" parent="PierE1"]
+shape = SubResource("BoxShape3D_10")
+
+[node name="IslandE" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.9, -4, 12.3)
+
+[node name="Mesh" type="MeshInstance3D" parent="IslandE"]
+mesh = SubResource("BoxMesh_15")
+
+[node name="Collision" type="CollisionShape3D" parent="IslandE"]
+shape = SubResource("BoxShape3D_16")
+
+[node name="PierE2" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.9, -4, 9.9)
+
+[node name="Mesh" type="MeshInstance3D" parent="PierE2"]
+mesh = SubResource("BoxMesh_3")
+
+[node name="Collision" type="CollisionShape3D" parent="PierE2"]
+shape = SubResource("BoxShape3D_4")
+
+[node name="BridgeBroken1" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.9, 0, 2.9)
+script = ExtResource("3_remembered")
+
+[node name="Collision" type="CollisionShape3D" parent="BridgeBroken1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.15, 0)
+shape = SubResource("BoxShape3D_5")
+
+[node name="Mesh1" type="MeshInstance3D" parent="BridgeBroken1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.15, 0)
+mesh = SubResource("BoxMesh_6")
+
+[node name="BridgeBroken2" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.9, 0, 4.1)
+script = ExtResource("3_remembered")
+
+[node name="Collision" type="CollisionShape3D" parent="BridgeBroken2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.15, 0)
+shape = SubResource("BoxShape3D_5")
+
+[node name="Mesh1" type="MeshInstance3D" parent="BridgeBroken2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.15, 0)
+mesh = SubResource("BoxMesh_6")
+
+[node name="BridgeBroken3" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.9, 0, 5.3)
+script = ExtResource("3_remembered")
+
+[node name="Collision" type="CollisionShape3D" parent="BridgeBroken3"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.15, 0)
+shape = SubResource("BoxShape3D_5")
+
+[node name="Mesh1" type="MeshInstance3D" parent="BridgeBroken3"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.15, 0)
+mesh = SubResource("BoxMesh_6")
+
+[node name="BridgeBroken4" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.9, 0, 6.5)
+script = ExtResource("3_remembered")
+
+[node name="Collision" type="CollisionShape3D" parent="BridgeBroken4"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.15, 0)
+shape = SubResource("BoxShape3D_5")
+
+[node name="Mesh1" type="MeshInstance3D" parent="BridgeBroken4"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.15, 0)
+mesh = SubResource("BoxMesh_6")
+
+[node name="BridgeBroken5" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.9, 0, 7.7)
+script = ExtResource("3_remembered")
+
+[node name="Collision" type="CollisionShape3D" parent="BridgeBroken5"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.15, 0)
+shape = SubResource("BoxShape3D_5")
+
+[node name="Mesh1" type="MeshInstance3D" parent="BridgeBroken5"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.15, 0)
+mesh = SubResource("BoxMesh_6")
+
+[node name="BridgeBroken6" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.9, 0, 8.9)
+script = ExtResource("3_remembered")
+
+[node name="Collision" type="CollisionShape3D" parent="BridgeBroken6"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.15, 0)
+shape = SubResource("BoxShape3D_5")
+
+[node name="Mesh1" type="MeshInstance3D" parent="BridgeBroken6"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.15, 0)
+mesh = SubResource("BoxMesh_6")
+
+[node name="PierG1" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.9, -4, 1.9)
+
+[node name="Mesh" type="MeshInstance3D" parent="PierG1"]
+mesh = SubResource("BoxMesh_3")
+
+[node name="Collision" type="CollisionShape3D" parent="PierG1"]
+shape = SubResource("BoxShape3D_4")
+
+[node name="IslandGoal" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.15, -4, -0.5)
+
+[node name="Mesh" type="MeshInstance3D" parent="IslandGoal"]
+mesh = SubResource("BoxMesh_17")
+
+[node name="Collision" type="CollisionShape3D" parent="IslandGoal"]
+shape = SubResource("BoxShape3D_18")
+
+[node name="PierA3" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -4, 13.6)
+
+[node name="Mesh" type="MeshInstance3D" parent="PierA3"]
+mesh = SubResource("BoxMesh_3")
+
+[node name="Collision" type="CollisionShape3D" parent="PierA3"]
+shape = SubResource("BoxShape3D_4")
+
+[node name="BridgeB1" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 14.6)
+script = ExtResource("3_remembered")
+
+[node name="Collision" type="CollisionShape3D" parent="BridgeB1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.15, 0)
+shape = SubResource("BoxShape3D_5")
+
+[node name="Mesh1" type="MeshInstance3D" parent="BridgeB1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.15, 0)
+mesh = SubResource("BoxMesh_6")
+
+[node name="BridgeB2" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 15.8)
+script = ExtResource("3_remembered")
+
+[node name="Collision" type="CollisionShape3D" parent="BridgeB2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.15, 0)
+shape = SubResource("BoxShape3D_5")
+
+[node name="Mesh1" type="MeshInstance3D" parent="BridgeB2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.15, 0)
+mesh = SubResource("BoxMesh_6")
+
+[node name="StoneB" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -4, 17.2)
+
+[node name="Mesh" type="MeshInstance3D" parent="StoneB"]
+mesh = SubResource("BoxMesh_19")
+
+[node name="Collision" type="CollisionShape3D" parent="StoneB"]
+shape = SubResource("BoxShape3D_20")
+
+[node name="BridgeC1" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 18.6)
+script = ExtResource("3_remembered")
+
+[node name="Collision" type="CollisionShape3D" parent="BridgeC1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.15, 0)
+shape = SubResource("BoxShape3D_5")
+
+[node name="Mesh1" type="MeshInstance3D" parent="BridgeC1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.15, 0)
+mesh = SubResource("BoxMesh_6")
+
+[node name="BridgeC2" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 19.8)
+script = ExtResource("3_remembered")
+
+[node name="Collision" type="CollisionShape3D" parent="BridgeC2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.15, 0)
+shape = SubResource("BoxShape3D_5")
+
+[node name="Mesh1" type="MeshInstance3D" parent="BridgeC2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.15, 0)
+mesh = SubResource("BoxMesh_6")
+
+[node name="PierB1" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -4, 20.8)
+
+[node name="Mesh" type="MeshInstance3D" parent="PierB1"]
+mesh = SubResource("BoxMesh_3")
+
+[node name="Collision" type="CollisionShape3D" parent="PierB1"]
+shape = SubResource("BoxShape3D_4")
+
+[node name="IslandB" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -4, 23.6)
+
+[node name="Mesh" type="MeshInstance3D" parent="IslandB"]
+mesh = SubResource("BoxMesh_21")
+
+[node name="Collision" type="CollisionShape3D" parent="IslandB"]
+shape = SubResource("BoxShape3D_22")
+
+[node name="PierB2" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.9, -4, 23.6)
+
+[node name="Mesh" type="MeshInstance3D" parent="PierB2"]
+mesh = SubResource("BoxMesh_9")
+
+[node name="Collision" type="CollisionShape3D" parent="PierB2"]
+shape = SubResource("BoxShape3D_10")
+
+[node name="BridgeD1" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.9, 0, 23.6)
+script = ExtResource("3_remembered")
+
+[node name="Collision" type="CollisionShape3D" parent="BridgeD1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.15, 0)
+shape = SubResource("BoxShape3D_11")
+
+[node name="Mesh1" type="MeshInstance3D" parent="BridgeD1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.15, 0)
+mesh = SubResource("BoxMesh_12")
+
+[node name="BridgeD2" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.1, 0, 23.6)
+script = ExtResource("3_remembered")
+
+[node name="Collision" type="CollisionShape3D" parent="BridgeD2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.15, 0)
+shape = SubResource("BoxShape3D_11")
+
+[node name="Mesh1" type="MeshInstance3D" parent="BridgeD2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.15, 0)
+mesh = SubResource("BoxMesh_12")
+
+[node name="BridgeD3" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.3, 0, 23.6)
+script = ExtResource("3_remembered")
+
+[node name="Collision" type="CollisionShape3D" parent="BridgeD3"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.15, 0)
+shape = SubResource("BoxShape3D_11")
+
+[node name="Mesh1" type="MeshInstance3D" parent="BridgeD3"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.15, 0)
+mesh = SubResource("BoxMesh_12")
+
+[node name="BridgeD4" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.5, 0, 23.6)
+script = ExtResource("3_remembered")
+
+[node name="Collision" type="CollisionShape3D" parent="BridgeD4"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.15, 0)
+shape = SubResource("BoxShape3D_11")
+
+[node name="Mesh1" type="MeshInstance3D" parent="BridgeD4"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.15, 0)
+mesh = SubResource("BoxMesh_12")
+
+[node name="BridgeD5" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.7, 0, 23.6)
+script = ExtResource("3_remembered")
+
+[node name="Collision" type="CollisionShape3D" parent="BridgeD5"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.15, 0)
+shape = SubResource("BoxShape3D_11")
+
+[node name="Mesh1" type="MeshInstance3D" parent="BridgeD5"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.15, 0)
+mesh = SubResource("BoxMesh_12")
+
+[node name="PillarD" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.3, -4, 20.7)
+
+[node name="Mesh" type="MeshInstance3D" parent="PillarD"]
+mesh = SubResource("BoxMesh_13")
+
+[node name="Collision" type="CollisionShape3D" parent="PillarD"]
+shape = SubResource("BoxShape3D_14")
+
+[node name="Rest" type="Marker3D" parent="PillarD" groups=["lantern_rest"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4, 0)
+
+[node name="RestMark" type="MeshInstance3D" parent="PillarD"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.01, 0)
+mesh = SubResource("CylinderMesh_rest")
+
+[node name="PierC1" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.7, -4, 23.6)
+
+[node name="Mesh" type="MeshInstance3D" parent="PierC1"]
+mesh = SubResource("BoxMesh_9")
+
+[node name="Collision" type="CollisionShape3D" parent="PierC1"]
+shape = SubResource("BoxShape3D_10")
+
+[node name="IslandC" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.35, -4, 23.6)
+
+[node name="Mesh" type="MeshInstance3D" parent="IslandC"]
+mesh = SubResource("BoxMesh_23")
+
+[node name="Collision" type="CollisionShape3D" parent="IslandC"]
+shape = SubResource("BoxShape3D_24")
+
+[node name="PierC2" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15, -4, 23.6)
+
+[node name="Mesh" type="MeshInstance3D" parent="PierC2"]
+mesh = SubResource("BoxMesh_9")
+
+[node name="Collision" type="CollisionShape3D" parent="PierC2"]
+shape = SubResource("BoxShape3D_10")
+
+[node name="BridgeF1" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16, 0, 23.6)
+script = ExtResource("3_remembered")
+
+[node name="Collision" type="CollisionShape3D" parent="BridgeF1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.15, 0)
+shape = SubResource("BoxShape3D_11")
+
+[node name="Mesh1" type="MeshInstance3D" parent="BridgeF1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.15, 0)
+mesh = SubResource("BoxMesh_12")
+
+[node name="BridgeF2" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17.2, 0, 23.6)
+script = ExtResource("3_remembered")
+
+[node name="Collision" type="CollisionShape3D" parent="BridgeF2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.15, 0)
+shape = SubResource("BoxShape3D_11")
+
+[node name="Mesh1" type="MeshInstance3D" parent="BridgeF2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.15, 0)
+mesh = SubResource("BoxMesh_12")
+
+[node name="BridgeF3" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.4, 0, 23.6)
+script = ExtResource("3_remembered")
+
+[node name="Collision" type="CollisionShape3D" parent="BridgeF3"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.15, 0)
+shape = SubResource("BoxShape3D_11")
+
+[node name="Mesh1" type="MeshInstance3D" parent="BridgeF3"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.15, 0)
+mesh = SubResource("BoxMesh_12")
+
+[node name="BridgeF4" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19.6, 0, 23.6)
+script = ExtResource("3_remembered")
+
+[node name="Collision" type="CollisionShape3D" parent="BridgeF4"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.15, 0)
+shape = SubResource("BoxShape3D_11")
+
+[node name="Mesh1" type="MeshInstance3D" parent="BridgeF4"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.15, 0)
+mesh = SubResource("BoxMesh_12")
+
+[node name="PillarF" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17.8, -4, 26.5)
+
+[node name="Mesh" type="MeshInstance3D" parent="PillarF"]
+mesh = SubResource("BoxMesh_13")
+
+[node name="Collision" type="CollisionShape3D" parent="PillarF"]
+shape = SubResource("BoxShape3D_14")
+
+[node name="Rest" type="Marker3D" parent="PillarF" groups=["lantern_rest"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4, 0)
+
+[node name="RestMark" type="MeshInstance3D" parent="PillarF"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.01, 0)
+mesh = SubResource("CylinderMesh_rest")
+
+[node name="PierD1" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20.6, -4, 23.6)
+
+[node name="Mesh" type="MeshInstance3D" parent="PierD1"]
+mesh = SubResource("BoxMesh_9")
+
+[node name="Collision" type="CollisionShape3D" parent="PierD1"]
+shape = SubResource("BoxShape3D_10")
+
+[node name="IslandD" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 23.25, -4, 22.5)
+
+[node name="Mesh" type="MeshInstance3D" parent="IslandD"]
+mesh = SubResource("BoxMesh_25")
+
+[node name="Collision" type="CollisionShape3D" parent="IslandD"]
+shape = SubResource("BoxShape3D_26")
+
+[node name="PierD2" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 23.2, -4, 18.6)
+
+[node name="Mesh" type="MeshInstance3D" parent="PierD2"]
+mesh = SubResource("BoxMesh_3")
+
+[node name="Collision" type="CollisionShape3D" parent="PierD2"]
+shape = SubResource("BoxShape3D_4")
+
+[node name="BridgeG1" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 23.2, 0, 15.2)
+script = ExtResource("3_remembered")
+
+[node name="Collision" type="CollisionShape3D" parent="BridgeG1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.15, 0)
+shape = SubResource("BoxShape3D_5")
+
+[node name="Mesh1" type="MeshInstance3D" parent="BridgeG1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.15, 0)
+mesh = SubResource("BoxMesh_6")
+
+[node name="BridgeG2" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 23.2, 0, 16.4)
+script = ExtResource("3_remembered")
+
+[node name="Collision" type="CollisionShape3D" parent="BridgeG2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.15, 0)
+shape = SubResource("BoxShape3D_5")
+
+[node name="Mesh1" type="MeshInstance3D" parent="BridgeG2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.15, 0)
+mesh = SubResource("BoxMesh_6")
+
+[node name="BridgeG3" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 23.2, 0, 17.6)
+script = ExtResource("3_remembered")
+
+[node name="Collision" type="CollisionShape3D" parent="BridgeG3"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.15, 0)
+shape = SubResource("BoxShape3D_5")
+
+[node name="Mesh1" type="MeshInstance3D" parent="BridgeG3"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.15, 0)
+mesh = SubResource("BoxMesh_6")
+
+[node name="PierF1" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 23.2, -4, 14.2)
+
+[node name="Mesh" type="MeshInstance3D" parent="PierF1"]
+mesh = SubResource("BoxMesh_3")
+
+[node name="Collision" type="CollisionShape3D" parent="PierF1"]
+shape = SubResource("BoxShape3D_4")
+
+[node name="IslandF" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 23.25, -4, 11.65)
+
+[node name="Mesh" type="MeshInstance3D" parent="IslandF"]
+mesh = SubResource("BoxMesh_27")
+
+[node name="Collision" type="CollisionShape3D" parent="IslandF"]
+shape = SubResource("BoxShape3D_28")
+
+[node name="PierF2" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 23.2, -4, 9.1)
+
+[node name="Mesh" type="MeshInstance3D" parent="PierF2"]
+mesh = SubResource("BoxMesh_3")
+
+[node name="Collision" type="CollisionShape3D" parent="PierF2"]
+shape = SubResource("BoxShape3D_4")
+
+[node name="BridgeH1" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 23.2, 0, 6.9)
+script = ExtResource("3_remembered")
+
+[node name="Collision" type="CollisionShape3D" parent="BridgeH1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.15, 0)
+shape = SubResource("BoxShape3D_5")
+
+[node name="Mesh1" type="MeshInstance3D" parent="BridgeH1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.15, 0)
+mesh = SubResource("BoxMesh_6")
+
+[node name="BridgeH2" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 23.2, 0, 8.1)
+script = ExtResource("3_remembered")
+
+[node name="Collision" type="CollisionShape3D" parent="BridgeH2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.15, 0)
+shape = SubResource("BoxShape3D_5")
+
+[node name="Mesh1" type="MeshInstance3D" parent="BridgeH2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.15, 0)
+mesh = SubResource("BoxMesh_6")
+
+[node name="StoneH" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 23.2, -4, 5.5)
+
+[node name="Mesh" type="MeshInstance3D" parent="StoneH"]
+mesh = SubResource("BoxMesh_19")
+
+[node name="Collision" type="CollisionShape3D" parent="StoneH"]
+shape = SubResource("BoxShape3D_20")
+
+[node name="BridgeI1" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 23.2, 0, 2.9)
+script = ExtResource("3_remembered")
+
+[node name="Collision" type="CollisionShape3D" parent="BridgeI1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.15, 0)
+shape = SubResource("BoxShape3D_5")
+
+[node name="Mesh1" type="MeshInstance3D" parent="BridgeI1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.15, 0)
+mesh = SubResource("BoxMesh_6")
+
+[node name="BridgeI2" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 23.2, 0, 4.1)
+script = ExtResource("3_remembered")
+
+[node name="Collision" type="CollisionShape3D" parent="BridgeI2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.15, 0)
+shape = SubResource("BoxShape3D_5")
+
+[node name="Mesh1" type="MeshInstance3D" parent="BridgeI2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.15, 0)
+mesh = SubResource("BoxMesh_6")
+
+[node name="PierH1" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 23.2, -4, 1.9)
+
+[node name="Mesh" type="MeshInstance3D" parent="PierH1"]
+mesh = SubResource("BoxMesh_3")
+
+[node name="Collision" type="CollisionShape3D" parent="PierH1"]
+shape = SubResource("BoxShape3D_4")
+
+[node name="IslandH" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 23.25, -4, -0.5)
+
+[node name="Mesh" type="MeshInstance3D" parent="IslandH"]
+mesh = SubResource("BoxMesh_17")
+
+[node name="Collision" type="CollisionShape3D" parent="IslandH"]
+shape = SubResource("BoxShape3D_18")
+
+[node name="PierH2" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20.6, -4, -0.5)
+
+[node name="Mesh" type="MeshInstance3D" parent="PierH2"]
+mesh = SubResource("BoxMesh_9")
+
+[node name="Collision" type="CollisionShape3D" parent="PierH2"]
+shape = SubResource("BoxShape3D_10")
+
+[node name="BridgeJ1" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.8, 0, -0.5)
+script = ExtResource("3_remembered")
+
+[node name="Collision" type="CollisionShape3D" parent="BridgeJ1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.15, 0)
+shape = SubResource("BoxShape3D_11")
+
+[node name="Mesh1" type="MeshInstance3D" parent="BridgeJ1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.15, 0)
+mesh = SubResource("BoxMesh_12")
+
+[node name="BridgeJ2" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16, 0, -0.5)
+script = ExtResource("3_remembered")
+
+[node name="Collision" type="CollisionShape3D" parent="BridgeJ2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.15, 0)
+shape = SubResource("BoxShape3D_11")
+
+[node name="Mesh1" type="MeshInstance3D" parent="BridgeJ2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.15, 0)
+mesh = SubResource("BoxMesh_12")
+
+[node name="BridgeJ3" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17.2, 0, -0.5)
+script = ExtResource("3_remembered")
+
+[node name="Collision" type="CollisionShape3D" parent="BridgeJ3"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.15, 0)
+shape = SubResource("BoxShape3D_11")
+
+[node name="Mesh1" type="MeshInstance3D" parent="BridgeJ3"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.15, 0)
+mesh = SubResource("BoxMesh_12")
+
+[node name="BridgeJ4" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.4, 0, -0.5)
+script = ExtResource("3_remembered")
+
+[node name="Collision" type="CollisionShape3D" parent="BridgeJ4"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.15, 0)
+shape = SubResource("BoxShape3D_11")
+
+[node name="Mesh1" type="MeshInstance3D" parent="BridgeJ4"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.15, 0)
+mesh = SubResource("BoxMesh_12")
+
+[node name="BridgeJ5" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19.6, 0, -0.5)
+script = ExtResource("3_remembered")
+
+[node name="Collision" type="CollisionShape3D" parent="BridgeJ5"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.15, 0)
+shape = SubResource("BoxShape3D_11")
+
+[node name="Mesh1" type="MeshInstance3D" parent="BridgeJ5"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.15, 0)
+mesh = SubResource("BoxMesh_12")
+
+[node name="PillarJ" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17.2, -4, -3.4)
+
+[node name="Mesh" type="MeshInstance3D" parent="PillarJ"]
+mesh = SubResource("BoxMesh_13")
+
+[node name="Collision" type="CollisionShape3D" parent="PillarJ"]
+shape = SubResource("BoxShape3D_14")
+
+[node name="Rest" type="Marker3D" parent="PillarJ" groups=["lantern_rest"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4, 0)
+
+[node name="RestMark" type="MeshInstance3D" parent="PillarJ"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.01, 0)
+mesh = SubResource("CylinderMesh_rest")
+
+[node name="PierG2" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.8, -4, -0.5)
+
+[node name="Mesh" type="MeshInstance3D" parent="PierG2"]
+mesh = SubResource("BoxMesh_9")
+
+[node name="Collision" type="CollisionShape3D" parent="PierG2"]
+shape = SubResource("BoxShape3D_10")
+
+[node name="Exit" type="Area3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.05, 0, -0.5)
+collision_layer = 0
+collision_mask = 2
+
+[node name="Collision" type="CollisionShape3D" parent="Exit"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+shape = SubResource("BoxShape3D_exit")
+
+[node name="Mesh" type="MeshInstance3D" parent="Exit"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.01, 0)
+mesh = SubResource("BoxMesh_exit")
+
+[node name="Overlay" type="CanvasLayer" parent="."]
+
+[node name="Result" type="Label" parent="Overlay"]
+visible = false
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 40.0
+grow_horizontal = 2
+theme_override_font_sizes/font_size = 64
+horizontal_alignment = 1

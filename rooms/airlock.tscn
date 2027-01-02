@@ -1,0 +1,282 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://rooms/room_base.tscn" id="1_base"]
+[ext_resource type="Shader" uid="uid://dxjuxurw1c3qk" path="res://src/light_edge.gdshader" id="2_light_edge"]
+[ext_resource type="Script" uid="uid://dbgj7r4ukgg3g" path="res://src/remembered.gd" id="3_remembered"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_ground"]
+shader = ExtResource("2_light_edge")
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_mark"]
+albedo_color = Color(0.43529412, 0.7019608, 0.6901961, 1)
+emission_enabled = true
+emission = Color(0.43529412, 0.7019608, 0.6901961, 1)
+emission_energy_multiplier = 0.4
+
+[sub_resource type="BoxMesh" id="BoxMesh_1"]
+material = SubResource("ShaderMaterial_ground")
+size = Vector3(6, 8, 3.9)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_2"]
+size = Vector3(6, 8, 3.9)
+
+[sub_resource type="BoxMesh" id="BoxMesh_3"]
+material = SubResource("ShaderMaterial_ground")
+size = Vector3(2, 8, 2.5)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_4"]
+size = Vector3(2, 8, 2.5)
+
+[sub_resource type="BoxMesh" id="BoxMesh_5"]
+material = SubResource("ShaderMaterial_ground")
+size = Vector3(2.6, 0.45, 0.3)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_6"]
+size = Vector3(2.6, 0.45, 0.3)
+
+[sub_resource type="BoxMesh" id="BoxMesh_7"]
+material = SubResource("ShaderMaterial_ground")
+size = Vector3(0.3, 0.45, 6.4)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_8"]
+size = Vector3(0.3, 0.45, 6.4)
+
+[sub_resource type="BoxMesh" id="BoxMesh_9"]
+material = SubResource("ShaderMaterial_ground")
+size = Vector3(0.3, 0.45, 2.5)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_10"]
+size = Vector3(0.3, 0.45, 2.5)
+
+[sub_resource type="BoxMesh" id="BoxMesh_11"]
+material = SubResource("ShaderMaterial_ground")
+size = Vector3(3.7, 0.45, 0.3)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_12"]
+size = Vector3(3.7, 0.45, 0.3)
+
+[sub_resource type="BoxMesh" id="BoxMesh_13"]
+material = SubResource("ShaderMaterial_ground")
+size = Vector3(0.5, 2.5, 4.7)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_14"]
+size = Vector3(0.5, 2.5, 4.7)
+
+[sub_resource type="BoxMesh" id="BoxMesh_15"]
+material = SubResource("ShaderMaterial_ground")
+size = Vector3(6.3, 2.5, 0.5)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_16"]
+size = Vector3(6.3, 2.5, 0.5)
+
+[sub_resource type="BoxMesh" id="BoxMesh_17"]
+material = SubResource("ShaderMaterial_ground")
+size = Vector3(4.6, 1, 0.3)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_18"]
+size = Vector3(4.6, 1, 0.3)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_19"]
+size = Vector3(1.4, 1.3, 0.7)
+
+[sub_resource type="BoxMesh" id="BoxMesh_20"]
+size = Vector3(0.672, 1.2882, 0.672)
+
+[sub_resource type="BoxMesh" id="BoxMesh_21"]
+size = Vector3(0.672, 1.1464, 0.672)
+
+[sub_resource type="BoxMesh" id="BoxMesh_22"]
+size = Vector3(0.49, 0.52, 0.49)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_23"]
+size = Vector3(0.3, 1.8, 1.9)
+
+[sub_resource type="BoxMesh" id="BoxMesh_24"]
+size = Vector3(0.14, 1.8, 0.14)
+
+[sub_resource type="BoxMesh" id="BoxMesh_25"]
+size = Vector3(0.18, 0.14, 1.9)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_exit"]
+size = Vector3(1.7, 2, 1.9)
+
+[sub_resource type="BoxMesh" id="BoxMesh_exit"]
+material = SubResource("StandardMaterial3D_mark")
+size = Vector3(1.7, 0.02, 1.9)
+
+[node name="Airlock" instance=ExtResource("1_base") node_paths=PackedStringArray("exit", "result")]
+exit = NodePath("Exit")
+result = NodePath("Overlay/Result")
+
+[node name="Hero" parent="."]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, -0, 0, -1, -0.5, 0, -1.4)
+
+[node name="Floor" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.5, -4, 2.25)
+
+[node name="Mesh" type="MeshInstance3D" parent="Floor"]
+mesh = SubResource("BoxMesh_1")
+
+[node name="Collision" type="CollisionShape3D" parent="Floor"]
+shape = SubResource("BoxShape3D_2")
+
+[node name="StartFloor" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.5, -4, -0.95)
+
+[node name="Mesh" type="MeshInstance3D" parent="StartFloor"]
+mesh = SubResource("BoxMesh_3")
+
+[node name="Collision" type="CollisionShape3D" parent="StartFloor"]
+shape = SubResource("BoxShape3D_4")
+
+[node name="StartCurb" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.5, 0.225, -2.35)
+
+[node name="Mesh" type="MeshInstance3D" parent="StartCurb"]
+mesh = SubResource("BoxMesh_5")
+
+[node name="Collision" type="CollisionShape3D" parent="StartCurb"]
+shape = SubResource("BoxShape3D_6")
+
+[node name="LeftCurb" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.65, 0.225, 1)
+
+[node name="Mesh" type="MeshInstance3D" parent="LeftCurb"]
+mesh = SubResource("BoxMesh_7")
+
+[node name="Collision" type="CollisionShape3D" parent="LeftCurb"]
+shape = SubResource("BoxShape3D_8")
+
+[node name="StartCurbRight" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.65, 0.225, -0.95)
+
+[node name="Mesh" type="MeshInstance3D" parent="StartCurbRight"]
+mesh = SubResource("BoxMesh_9")
+
+[node name="Collision" type="CollisionShape3D" parent="StartCurbRight"]
+shape = SubResource("BoxShape3D_10")
+
+[node name="FrontCurb" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.65, 0.225, 0.15)
+
+[node name="Mesh" type="MeshInstance3D" parent="FrontCurb"]
+mesh = SubResource("BoxMesh_11")
+
+[node name="Collision" type="CollisionShape3D" parent="FrontCurb"]
+shape = SubResource("BoxShape3D_12")
+
+[node name="RightWall" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.75, 1.25, 2.35)
+
+[node name="Mesh" type="MeshInstance3D" parent="RightWall"]
+mesh = SubResource("BoxMesh_13")
+
+[node name="Collision" type="CollisionShape3D" parent="RightWall"]
+shape = SubResource("BoxShape3D_14")
+
+[node name="BackWall" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.35, 1.25, 4.45)
+
+[node name="Mesh" type="MeshInstance3D" parent="BackWall"]
+mesh = SubResource("BoxMesh_15")
+
+[node name="Collision" type="CollisionShape3D" parent="BackWall"]
+shape = SubResource("BoxShape3D_16")
+
+[node name="MiddleWall" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.8, 0.5, 2.15)
+
+[node name="Mesh" type="MeshInstance3D" parent="MiddleWall"]
+mesh = SubResource("BoxMesh_17")
+
+[node name="Collision" type="CollisionShape3D" parent="MiddleWall"]
+shape = SubResource("BoxShape3D_18")
+
+[node name="Rubble" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.8, 0, 2.15)
+script = ExtResource("3_remembered")
+mode = 1
+
+[node name="Collision" type="CollisionShape3D" parent="Rubble"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.65, 0)
+shape = SubResource("BoxShape3D_19")
+
+[node name="Mesh1" type="MeshInstance3D" parent="Rubble"]
+transform = Transform3D(0.981429, 0.104194, -0.16106, -0.105572, 0.994412, 0, 0.16016, 0.017003, 0.986945, -0.35, 0.6041, 0)
+mesh = SubResource("BoxMesh_20")
+
+[node name="Mesh2" type="MeshInstance3D" parent="Rubble"]
+transform = Transform3D(0.993566, 0.086197, -0.073463, -0.08643, 0.996258, 0, 0.073188, 0.006349, 0.997298, 0.35, 0.5332, 0)
+mesh = SubResource("BoxMesh_21")
+
+[node name="Mesh3" type="MeshInstance3D" parent="Rubble"]
+transform = Transform3D(0.999529, -0.00882, 0.029408, 0.008823, 0.999961, 0, -0.029406, 0.000259, 0.999568, -0.35, 1.274, 0)
+mesh = SubResource("BoxMesh_22")
+
+[node name="Mesh4" type="MeshInstance3D" parent="Rubble"]
+transform = Transform3D(0.977014, -0.060422, 0.204431, 0.061725, 0.998093, 0, -0.204041, 0.012619, 0.978881, 0.35, 1.274, 0)
+mesh = SubResource("BoxMesh_22")
+
+[node name="Gate" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.25, 0, 3.15)
+script = ExtResource("3_remembered")
+
+[node name="Collision" type="CollisionShape3D" parent="Gate"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0.1)
+shape = SubResource("BoxShape3D_23")
+
+[node name="Mesh1" type="MeshInstance3D" parent="Gate"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, -0.78)
+mesh = SubResource("BoxMesh_24")
+
+[node name="Mesh2" type="MeshInstance3D" parent="Gate"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, -0.428)
+mesh = SubResource("BoxMesh_24")
+
+[node name="Mesh3" type="MeshInstance3D" parent="Gate"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, -0.076)
+mesh = SubResource("BoxMesh_24")
+
+[node name="Mesh4" type="MeshInstance3D" parent="Gate"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0.276)
+mesh = SubResource("BoxMesh_24")
+
+[node name="Mesh5" type="MeshInstance3D" parent="Gate"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0.628)
+mesh = SubResource("BoxMesh_24")
+
+[node name="Mesh6" type="MeshInstance3D" parent="Gate"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0.98)
+mesh = SubResource("BoxMesh_24")
+
+[node name="Mesh7" type="MeshInstance3D" parent="Gate"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.36, 0.1)
+mesh = SubResource("BoxMesh_25")
+
+[node name="Mesh8" type="MeshInstance3D" parent="Gate"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.476, 0.1)
+mesh = SubResource("BoxMesh_25")
+
+[node name="Exit" type="Area3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.65, 0, 3.25)
+collision_layer = 0
+collision_mask = 2
+
+[node name="Collision" type="CollisionShape3D" parent="Exit"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+shape = SubResource("BoxShape3D_exit")
+
+[node name="Mesh" type="MeshInstance3D" parent="Exit"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.01, 0)
+mesh = SubResource("BoxMesh_exit")
+
+[node name="Overlay" type="CanvasLayer" parent="."]
+
+[node name="Result" type="Label" parent="Overlay"]
+visible = false
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 40.0
+grow_horizontal = 2
+theme_override_font_sizes/font_size = 64
+horizontal_alignment = 1

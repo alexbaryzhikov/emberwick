@@ -86,6 +86,22 @@ Every lunge can be dodged:
 
 The first fight is 20 × 20 m, and the light covers about an eighth of it.
 
+## Test rooms
+
+Grey-box rooms for the week 1 prototype, to be played side by side from the list the game opens on. To add one, add a line to `PUZZLES` or `FIGHTS` in `src/room_list.gd`.
+
+| Room | Size | Idea |
+|---|---|---|
+| Harbour gate | 5 × 28 m corridor | The light rebuilds the bridge and the locked gate behind it. Cross, then recall. |
+| Airlock | 7 × 7 m | Light clears the rubble but locks the gate. Step in between, then recall. |
+| Islands | 28 × 31 m | Each recall takes away the bridge behind you. The goal is in sight from the start, and the shortest way to it is a dead end. |
+| Good dark | 9 × 47 m | Some floors exist only in the dark, so the light has to land far enough from your feet. |
+| Through the gap | 13 × 15 m, walled | The resting spot can only be reached through two openings that line up from one place. |
+| Narrow reach | 6 × 12 m | Four resting spots. Only one lights the whole bridge and not the gate. |
+| First fight | 20 × 20 m | One Walker, then two. Waking all three opens the exit. |
+
+A running hero crosses gaps of up to 0.95 m, so a gap that has to stop him needs at least 1.2 m.
+
 ## Story (proposal)
 
 Emberwick is the island. A grey fog has made it forget itself. Places fell apart and people turned to stone mid-sentence. **The objective never changes: relight the lighthouse.** It's visible from almost everywhere.

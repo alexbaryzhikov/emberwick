@@ -38,6 +38,7 @@ func _initialize() -> void:
 			printerr("FAIL %s: does not compile" % file)
 			continue
 		var suite = script.new()
+		var frame_limit: int = script.get_script_constant_map().get("FRAME_LIMIT", FRAME_LIMIT)
 		for m in suite.get_method_list():
 			if not m.name.begins_with("test_"):
 				continue
@@ -46,7 +47,7 @@ func _initialize() -> void:
 			var checks_before := checks
 			var frames := 0
 			_run(suite, m.name)
-			while not finished and errors.count == errors_before and frames < FRAME_LIMIT:
+			while not finished and errors.count == errors_before and frames < frame_limit:
 				await physics_frame
 				frames += 1
 			if errors.count > errors_before or not finished or checks == checks_before:
